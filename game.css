@@ -353,3 +353,6 @@ body { background: #f3efe8; color: #2b2a33; }
 .chat-help p { width: 100%; margin: 0; }
 .chat-help button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.2; }
 .chat-help .es { font-size: .78em; opacity: .7; font-weight: 400; }
+.sit-write { margin: 6px 10px; }
+.sit-write input { width: 60%; padding: 8px 10px; border-radius: 10px; border: 2px solid #d9d4e8; font-size: 1em; }
+#sit-msg { margin-top: 6px; min-height: 1.2em; }
