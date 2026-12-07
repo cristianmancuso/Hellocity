@@ -119,7 +119,7 @@ dana.start = (s) => {
     hi: { say: `Hi! I have a package for ${who.name}. Can you take it, please? I'm so busy!`, es: `¡Hola! Tengo un paquete para ${who.name}. ¿Lo podés llevar, por favor? ¡Estoy re ocupada!`,
       options: [ok("Sure! I'll take it.", "¡Claro! Lo llevo.", null, () => { S.parcel = who.id; toast(`📦 Llevale el paquete a <b>${who.name}</b>.`); }),
         silly("Can I eat it?", "¿Me lo puedo comer?", "Eat it?! 📦😱 It's a package, not a pizza!"), ok("Sorry, not now.", "Perdón, ahora no.")] },
-    wait: { say: `Did you take the package to ${NPCS.find((n) => n.id === s.parcel)?.name}?`, es: "¿Llevaste el paquete?", options: [ok("Not yet. I'm going!", "Todavía no. ¡Ya voy!")] },
+    wait: { say: `Did you take the package to ${NPCS.find((n) => n.id === s.parcel)?.name || "Emma"}?`, es: "¿Llevaste el paquete?", options: [ok("Not yet. I'm going!", "Todavía no. ¡Ya voy!")] },
     tired: { say: "No more packages today. Thanks for your help!", es: "No hay más paquetes hoy. ¡Gracias por tu ayuda!", options: [ok("You're welcome!", "¡De nada!")] },
   };
   return "hi";

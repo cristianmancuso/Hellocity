@@ -1,7 +1,7 @@
 // ---------- Nombre del personaje ----------
 const pname = () => (S.pname || "Alex").trim() || "Alex";
 // textos en femenino si elegiste "chica"
-const FEM = [[/\b(B|b)ienvenido\b/g, "$1ienvenida"], [/¿Sos nuevo\b/g, "¿Sos nueva"], [/¿Listo\b/g, "¿Lista"], [/(E|e)stoy listo\b/g, "$1stoy lista"],
+const FEM = [[/\byoung man\b/g, "young lady"], [/\b(E|e)stás enfermo\b/g, "$1stás enferma"], [/\bbuen trabajador\b/g, "buena trabajadora"],[/\b(B|b)ienvenido\b/g, "$1ienvenida"], [/¿Sos nuevo\b/g, "¿Sos nueva"], [/¿Listo\b/g, "¿Lista"], [/(E|e)stoy listo\b/g, "$1stoy lista"],
   [/(E|e)stás listo\b/g, "$1stás lista"], [/¡Encantado también!/g, "¡Encantada también!"], [/\b(E|e)ncantado\b(?! también)/g, "$1ncantada"],
   [/estás cansado\b/g, "estás cansada"], [/estoy cansado\b/g, "estoy cansada"], [/estoy ocupado\b/g, "estoy ocupada"],
   [/(S|s)os un gran amigo\b/g, "$1os una gran amiga"], [/Sos un héroe\b/g, "Sos una heroína"], [/Sos un gran trabajador\b/g, "Sos una gran trabajadora"],

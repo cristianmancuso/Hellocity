@@ -10,7 +10,7 @@ ENG_LEVELS[2].d = "Sin traducción, repaso escribiendo y x1.5 XP.";
 // ---------- 1. Frases cortas para el modo cero ----------
 // [inglés corto, español, respuesta correcta corta, su español]
 const SIMPLE = {
-  "Hi! You must be the new tenant. I'm Mrs. Brown, the landlady.": ["Hi! I'm Mrs. Brown. This is your new house!", "¡Hola! Soy la señora Brown. ¡Esta es tu casa nueva!", "Hi! Nice to meet you!", "¡Hola! ¡Encantado/a!"],
+  "Hi! You must be the new tenant. I'm Mrs. Brown, the landlady.": ["Hi! I'm Mrs. Brown. This is your new house!", "¡Hola! Soy la señora Brown. ¡Esta es tu casa nueva!", "Hi! Nice to meet you!", "¡Hola! ¡Encantado!"],
   "This is the living room. And where do you cook?": ["Where do you cook?", "¿Dónde cocinás?", "In the kitchen.", "En la cocina."],
   "The rent is five hundred dollars a month. Is that okay?": ["The rent is 500 dollars. Okay?", "El alquiler es 500 dólares. ¿Está bien?", "Yes, okay. Thank you!", "Sí, está bien. ¡Gracias!"],
   "Here are your keys! What time do you usually wake up?": ["Here are your keys! When do you wake up?", "¡Acá están tus llaves! ¿Cuándo te despertás?", "At seven.", "A las siete."],
@@ -24,11 +24,11 @@ const SIMPLE = {
   "Was it cheap or expensive?": ["Cheap or expensive?", "¿Barato o caro?", "Cheap!", "¡Barato!"],
   // Cap. 4 Trabajo
   "Hi! You're here for the job interview, right?": ["Hi! Are you here for the job?", "¡Hola! ¿Venís por el trabajo?", "Yes, I am!", "¡Sí!"],
-  "Great. Tell me about yourself.": ["Good. Are you a good worker?", "Bien. ¿Sos buen trabajador/a?", "Yes! I work hard.", "¡Sí! Trabajo mucho."],
+  "Great. Tell me about yourself.": ["Good. Are you a good worker?", "Bien. ¿Sos buen trabajador?", "Yes! I work hard.", "¡Sí! Trabajo mucho."],
   "Do you have any experience?": ["Do you have experience?", "¿Tenés experiencia?", "No, but I learn fast.", "No, pero aprendo rápido."],
   "Can you work part-time, on the morning shift?": ["Can you work in the morning?", "¿Podés trabajar a la mañana?", "Yes, I can.", "Sí, puedo."],
   // Cap. 5 Hospital
-  "Hello, I'm Dr. Patel. What's the problem?": ["Hello! I'm Dr. Patel. Are you sick?", "¡Hola! Soy el Dr. Patel. ¿Estás enfermo/a?", "Yes. I have a fever.", "Sí. Tengo fiebre."],
+  "Hello, I'm Dr. Patel. What's the problem?": ["Hello! I'm Dr. Patel. Are you sick?", "¡Hola! Soy el Dr. Patel. ¿Estás enfermo?", "Yes. I have a fever.", "Sí. Tengo fiebre."],
   "Do you have a cough or a sore throat?": ["Does your throat hurt?", "¿Te duele la garganta?", "Yes, it does.", "Sí, me duele."],
   "Since when do you feel like this?": ["Since when?", "¿Desde cuándo?", "Since yesterday.", "Desde ayer."],
   "Take one pill twice a day. Here's your prescription.": ["Take one pill two times a day.", "Tomá una pastilla dos veces por día.", "Okay. Thank you, doctor!", "Bueno. ¡Gracias, doctor!"],
@@ -43,7 +43,7 @@ const SIMPLE = {
   "Now, how do you get to City Hall from here?": ["Where is City Hall?", "¿Dónde está City Hall?", "Go straight and turn left.", "Seguí derecho y doblá a la izquierda."],
   // Cap. 8 Municipalidad
   "The mayor has a problem today. He lost his keys! Go talk to Mayor Brown. He's right over there.": ["The mayor has no keys! Go and talk to him.", "¡El alcalde no tiene sus llaves! Andá a hablar con él."],
-  "Congratulations! The whole city is proud of you. Welcome home!": ["Congratulations! Welcome home!", "¡Felicitaciones! ¡Bienvenido/a a casa!"],
+  "Congratulations! The whole city is proud of you. Welcome home!": ["Congratulations! Welcome home!", "¡Felicitaciones! ¡Bienvenido a casa!"],
   "You did great! Thank you so much!": ["Very good! Thank you!", "¡Muy bien! ¡Gracias!"],
 };
 // frases con nombre adentro (la persona que te recibe en cada capítulo)

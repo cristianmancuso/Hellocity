@@ -347,3 +347,5 @@ body { background: #f3efe8; color: #2b2a33; }
 #overlay { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; image-rendering: auto; }
 #dialog.hide-opt-es .opt .es { visibility: hidden; height: 0; display: block; overflow: hidden; }
 #d-help { margin-right: 8px; }
+.soft-who { font-size: .9em; opacity: .85; margin-bottom: 4px; }
+#d-react .why { line-height: 1.45; }
