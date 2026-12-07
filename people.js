@@ -7,6 +7,7 @@ const NUEVOS = {
   nightowl: "g3_8", ch_doctor: "o0_2", gamer: "g1_3",
   vinny: "g2_4", charlie: "g1_4", coachv: "g1_8", ch_teller: "g3_5",
   tex: "o1_1", agent: "g3_4", ch_manager: "g2_1",
+  coach: "g0_11", pumpjob: "g2_2",
 };
 Object.entries(NUEVOS).forEach(([id, f]) => {
   const key = "n_" + f, file = "nuevos/" + f;

@@ -5,7 +5,7 @@ const FEM = [[/\b(B|b)ienvenido\b/g, "$1ienvenida"], [/¿Sos nuevo\b/g, "¿Sos n
   [/(E|e)stás listo\b/g, "$1stás lista"], [/¡Encantado también!/g, "¡Encantada también!"], [/\b(E|e)ncantado\b(?! también)/g, "$1ncantada"],
   [/estás cansado\b/g, "estás cansada"], [/estoy cansado\b/g, "estoy cansada"], [/estoy ocupado\b/g, "estoy ocupada"],
   [/(S|s)os un gran amigo\b/g, "$1os una gran amiga"], [/Sos un héroe\b/g, "Sos una heroína"], [/Sos un gran trabajador\b/g, "Sos una gran trabajadora"],
-  [/te doy, amigo\?/g, "te doy, amiga?"], [/Hola, mi amigo\b/g, "Hola, mi amiga"], [/mejor amigo!/g, "mejor amiga!"]];
+  [/te doy, amigo\?/g, "te doy, amiga?"], [/Hola, mi amigo\b/g, "Hola, mi amiga"], [/mejor amigo!/g, "mejor amiga!"], [/¡Hola, vecino!/g, "¡Hola, vecina!"]];
 const isFem = () => S.gender === "chica";
 const withName = (t) => { if (typeof t !== "string") return t; if (pname() !== "Alex") t = t.replace(/\bAlex\b/g, pname()); if (isFem()) for (const [a, b] of FEM) t = t.replace(a, b); return t; };
 // voz: lo que dicen los personajes usa tu nombre

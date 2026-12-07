@@ -34,6 +34,25 @@ const CAPS = [
     extra: [{ text: "Encontrá las llaves del alcalde", done: (s) => s.keysBack }, { text: "Ayudá a la turista perdida", done: (s) => s.tourist }, { text: "Recibí tu diploma del alcalde en CITY HALL", done: (s) => s.diploma }] },
 ];
 
+
+// ---------- Conocer a la gente de cada barrio ----------
+const MEET = {
+  casa: ["lisa", "jake", "paula", "fire"],
+  compras: ["barista", "cashier", "vinny", "wendy"],
+  banco: ["rita", "lee", "dana", "taxi", "tex"],
+  trabajo: ["emma", "carlos", "holly", "charlie", "coach", "coachv", "books"],
+  hospital: ["pharma", "shop", "gamer"],
+  bar: ["chef", "agent"],
+  taller: ["mike", "rosa", "pumpjob"],
+  muni: ["tourist", "bus", "grey"],
+};
+const metAll = (s, ids) => ids.every((id) => s.hist?.met?.[id]);
+const npcName = (id) => NPCS.find((n) => n.id === id)?.name || id;
+CAPS.forEach((c) => {
+  const ids = MEET[c.id]; if (!ids) return;
+  c.extra = [...(c.extra || []), { meet: true, get text() { const met = S.hist?.met || {}; return `Conocé a la gente: ${ids.map((id) => (met[id] ? "✓" : "") + npcName(id).replace(/ \(.*\)/, "")).join(", ")} (${ids.filter((id) => met[id]).length}/${ids.length})`; }, done: (s) => metAll(s, ids) }];
+});
+
 // ---------- Estado ----------
 const chDone = (s, c) => !!s.hist?.[c.id] && (c.extra || []).every((e) => e.done(s));
 const vocDone = (s, c) => !!s.hist?.["voc_" + c.id];
@@ -62,7 +81,7 @@ function refreshGates() { const n = chNow(); if (n !== chSeen) { chSeen = n; bui
   CAPS.forEach((c, i) => {
     const tag = `Cap. ${i + 1} ${c.icon} ${c.place}`;
     QUESTS.push({ text: `${tag}: aprendé las palabras con ${c.hostName} (${c.where})`, done: (s) => vocDone(s, c) });
-    if (c.extra) QUESTS.push(...c.extra.map((e) => ({ text: `${tag}: ${e.text}`, done: (s) => vocDone(s, c) && e.done(s) })));
+    if (c.extra) QUESTS.push(...c.extra.map((e) => ({ get text() { return `${tag}: ${e.text}`; }, done: (s) => vocDone(s, c) && e.done(s) })));
     QUESTS.push({ text: `${tag}: ${c.extra ? `volvé con ${c.hostName} y contale` : `ayudá a ${c.hostName}`}`, done: (s) => sceneDone(s, c) });
   });
   QUESTS.push(...extraAfter);
@@ -93,6 +112,7 @@ function openVocab(c, onPass) {
 function finishChapter(c, money) {
   hst()[c.id] = true; S.money += money; save();
   if (!chDone(S, c)) return;
+  hst()["ann_" + c.id] = true;
   questDone(`${c.icon} ¡Capítulo ${CAPS.indexOf(c) + 1} completo: ${c.place}! +$${money}`);
   announceNext();
 }
