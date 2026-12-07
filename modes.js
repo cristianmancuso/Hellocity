@@ -93,6 +93,15 @@ showNode = function (id) {
   const mode = modeNow(), box = $("dialog");
   const tap = (e) => { e.classList.add("blur"); e.title = "Tocá para ver la traducción"; e.onclick = (ev) => { ev.stopPropagation(); e.classList.remove("blur"); }; };
   if (mode === "cero") box.querySelectorAll(".opt .es").forEach(tap);
+  // en modo cero, abajo de todo: cómo se dice normalmente
+  const nd = DLG?.node, good = nd?.options?.find((o) => o.ok);
+  if (mode === "cero" && nd?._orig && nd._orig.say !== nd.say) {
+    const d = document.createElement("div"); d.className = "normal-say";
+    const ans = good?._orig && good._orig.en !== good.en ? ` → “${good._orig.en}”` : "";
+    d.innerHTML = `<button class="mini" title="Escuchar">🔊</button> <span><b>Normalmente se dice:</b> “${nd._orig.say}”${ans}</span>`;
+    d.querySelector("button").onclick = () => say(nd._orig.say + (ans ? " … " + good._orig.en : ""), { rate: 0.85 });
+    box.querySelector(".d-foot")?.before(d);
+  }
   if (mode === "poco") box.querySelectorAll(".es").forEach(tap);
   if (mode === "bien") box.querySelectorAll(".es").forEach((e) => e.remove());
   return r;
