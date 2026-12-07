@@ -45,7 +45,7 @@ const aiTile = (ctx, b, X, Y) => aiDraw(ctx, b, X, Y, TS, TS);
 
 function paintCityTileAI(ctx, ch, x, y) {
   const X = x * TS, Y = y * TS;
-  const g = () => aiTile(ctx, AB.grass[Math.floor(rnd(x, y, 1) * 4)], X, Y);
+  const g = () => aiTile(ctx, AB.grass[0], X, Y); // un solo tipo de pasto (mezclarlos se ve en parches)
   const road = () => aiTile(ctx, AB.road, X, Y);
   switch (ch) {
     case "g": case "B": case "D": case "T": case "n": case "w": case "F": g(); break;

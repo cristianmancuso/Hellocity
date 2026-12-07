@@ -330,3 +330,15 @@ body { background: #f3efe8; color: #2b2a33; }
 .voc-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--acc2); }
 .voc-row b { color: var(--ink); } .voc-row span { color: var(--soft); font-size: 14px; margin-left: auto; text-align: right; }
 .voc-row .mini { margin: 0; }
+/* nivel de inglés */
+.lvl-opts { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.lvl-opt { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; text-align: left; padding: 10px 14px; border: 2px solid var(--line); background: #fff; border-radius: 12px; cursor: pointer; color: var(--ink); }
+.lvl-opt:hover { border-color: var(--acc); background: var(--acc2); }
+.lvl-i { grid-row: span 2; font-size: 28px; align-self: center; }
+/* primeros pasos */
+.fs h2 { margin: 8px 0; } .fs-list { text-align: left; line-height: 1.6; } .fs-ex { background: var(--acc2); padding: 8px 12px; border-radius: 10px; }
+.fs-nav { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+/* 🔊 en cada respuesta */
+.opt { position: relative; }
+.opt-say { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; padding: 4px 6px; border-radius: 8px; font-size: 15px; opacity: .65; }
+.opt-say:hover { opacity: 1; background: var(--acc2); }
