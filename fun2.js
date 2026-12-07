@@ -260,8 +260,7 @@ FUN_NPCS2.push(coach);
 
 NPCS.push(...FUN_NPCS2);
 window.addEventListener("load", () => {
-  const b = document.createElement("button"); b.id = "btn-album"; b.title = "B"; b.textContent = "📒 ÁLBUM"; b.onclick = openAlbum;
-  document.querySelector(".hud-right").insertBefore(b, $("btn-subs"));
+  addHudButton("btn-album", "📒", "Álbum de palabras (B)", openAlbum);
 });
 window.addEventListener("keydown", (e) => { if (e.code === "KeyB" && !busy && S.started) openAlbum(); });
 if (MAPS.city) buildMaps(); // por si el juego ya había arrancado
