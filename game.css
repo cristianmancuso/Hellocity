@@ -345,3 +345,5 @@ body { background: #f3efe8; color: #2b2a33; }
 .normal-say{margin:6px 10px 2px;padding:6px 10px;border-radius:10px;background:rgba(255,205,117,.18);border:1px dashed rgba(200,150,60,.6);font-size:.82em;color:#6a5a3a;display:flex;gap:8px;align-items:center}
 .normal-say b{color:#8a6a2a}
 #overlay { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; image-rendering: auto; }
+#dialog.hide-opt-es .opt .es { visibility: hidden; height: 0; display: block; overflow: hidden; }
+#d-help { margin-right: 8px; }
