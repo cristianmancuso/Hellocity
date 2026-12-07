@@ -1,5 +1,5 @@
 // =============== Tres modos: 🌱 desde cero · 🌿 con base · 🌳 avanzado ===============
-// 🌱 cero:  frases cortas, voz lenta, la persona traducida; tus respuestas con la traducción tapada (tocala para verla)
+// 🌱 cero:  frases cortas, voz lenta y todo traducido a la vista
 // 🌿 poco:  frases normales, todo el español tapado (tocalo si lo necesitás)
 // 🌳 bien:  sin traducción, x1.5 XP, y el repaso es escribiendo
 const modeNow = () => S.eng || "poco";
@@ -92,7 +92,6 @@ showNode = function (id) {
   // ---------- 2. qué español se ve en cada modo ----------
   const mode = modeNow(), box = $("dialog");
   const tap = (e) => { e.classList.add("blur"); e.title = "Tocá para ver la traducción"; e.onclick = (ev) => { ev.stopPropagation(); e.classList.remove("blur"); }; };
-  if (mode === "cero") box.querySelectorAll(".opt .es").forEach(tap);
   // en modo cero, abajo de todo: cómo se dice normalmente
   const nd = DLG?.node, good = nd?.options?.find((o) => o.ok);
   if (mode === "cero" && nd?._orig && nd._orig.say !== nd.say) {
