@@ -157,7 +157,7 @@ choose = function (i) {
       : "¡Probá con otra! 🙂";
     const why = q?.es ? ` Te dijeron <i>“${q.es.replace(/\.$/, "")}”</i>, así que esa respuesta no encaja.` : "";
     box.innerHTML = `<div class="soft-who">💬 ${DLG.npc.name.replace(/ \(.*\)/, "")}: ${o.reaction || "Hmm… I don't understand. 🤔"}</div>
-      <div class="why">Tranqui, es normal equivocarse 🙂 <b>“${o.en}”</b> quiere decir <i>“${o.es.replace(/\.$/, "")}”</i>.${why}<br>${hint}</div>`;
+      <div class="why">Tranqui, es normal equivocarse 🙂 ${/\(incorrecto\)/.test(o.es) ? `<b>“${o.en}”</b> está mal armada en inglés.` : `<b>“${o.en}”</b> quiere decir <i>“${o.es.replace(/\.$/, "")}”</i>.${why}`}<br>${hint}</div>`;
   }
   return r;
 };
@@ -254,4 +254,15 @@ const _chatReplyB = chatReply;
 chatReply = function (t) {
   const nm = pname(), safe = nm ? t.split(nm).join("Alex") : t;
   return _chatReplyB(safe).split("Alex").join(nm || "Alex");
+};
+
+// ---------- 13. Modo avanzado: al errar, la explicación es en inglés y sin traducir ----------
+const _chooseBien = choose;
+choose = function (i) {
+  const o = DLG?.opts?.[i], r = _chooseBien(i);
+  if (o && !o.ok && DLG && modeNow() === "bien") {
+    $("d-react").innerHTML = `<div class="soft-who">💬 ${DLG.npc.name.replace(/ \(.*\)/, "")}: ${o.reaction || "Hmm… I don't understand. 🤔"}</div>
+      <div class="why">No worries! 🙂 <b>“${o.en}”</b> doesn't really answer the question. Read it again and try another one!</div>`;
+  }
+  return r;
 };
