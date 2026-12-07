@@ -76,3 +76,5 @@ update = function (dt) {
   }
   return _updN(dt);
 };
+// sin guardarropa: siempre el atuendo clásico
+S.skin = `${S.gender || "chico"}-hd`;

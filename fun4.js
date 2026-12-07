@@ -522,7 +522,7 @@ const TUT = [
   { sel: "#goal", t: "🎯 Tu misión", d: "Acá siempre está <b>lo que tenés que hacer ahora</b>. Si no sabés qué hacer, mirá esta línea." },
   { sel: "#btn-quests", t: "📋 Misiones (Q)", d: "Tu historia, capítulo por capítulo: casa, compras, banco, trabajo, hospital, bar, taller y municipalidad. Cada capítulo abre un lugar nuevo." },
   { sel: "#btn-dict", t: "📖 Frases (F)", d: "Todas las frases en inglés que ya usaste, con su traducción. Es tu diccionario personal." },
-  { sel: "#btn-medals", t: "🏅 Logros (L)", d: "Tus medallas y la <b>ropa</b> que vas desbloqueando para tu personaje." },
+  { sel: "#btn-medals", t: "🏅 Logros (L)", d: "Tus medallas y logros." },
   { sel: "#btn-eng", t: "📈 Mi inglés (I)", d: "Tu nivel de inglés real (A1, A2, B1…), tu <b>cuaderno de errores</b>, el <b>repaso</b> de lo que te costó, exámenes, dictado, verbos y tu informe semanal." },
   { sel: "#btn-phone", t: "📱 Teléfono (P)", d: "Tus amigos te mandan mensajes en inglés. Cuando aparece un número rojo, tenés mensajes para contestar." },
   { sel: "#btn-listen", t: "👂 Modo escucha", d: "Para entrenar el oído: el texto aparece borroso y tenés que entender lo que dicen. Da XP extra." },

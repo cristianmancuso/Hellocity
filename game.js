@@ -319,7 +319,7 @@ let pendingPopups = [];
 function levelUp() {
   S.money += 5; sfx.level();
   const skin = mySkins().find((k) => k.level === S.level);
-  queuePopup(`<h2>⬆ ¡NIVEL ${S.level}!</h2><p>+$5 de premio 💵</p>${skin ? `<p>Nueva ropa desbloqueada: <b>${skin.name}</b></p><img class="big" src="${skinFace(skin)}"><p class="small">Cambiala en LOGROS (L)</p>` : ""}`);
+  queuePopup(`<h2>⬆ ¡NIVEL ${S.level}!</h2><p>+$5 de premio 💵</p>${skin && false ? `<p>Nueva ropa desbloqueada: <b>${skin.name}</b></p><img class="big" src="${skinFace(skin)}"><p class="small">Cambiala en LOGROS (L)</p>` : ""}`);
 }
 function queuePopup(html) { pendingPopups.push(html); }
 function questDone(msg) { sfx.quest(); toast("🏆 " + msg, 4500); gainXP(25); celebrate(true); hud(); save(); }
@@ -420,7 +420,7 @@ function openPanel(kind) {
   if (kind === "dict") { const ph = Object.entries(S.phrases); h = `<h2>📖 FRASES APRENDIDAS (${ph.length})</h2><p class="small">Click para escuchar</p><div class="ex">${ph.map(([en, es]) => `<div class="ex-row say" data-en="${en.replace(/"/g, "&quot;")}"><button class="mini">🔊</button><b>${en}</b><span>${es}</span></div>`).join("") || "<p>Todavía nada… ¡andá a charlar!</p>"}</div>`; }
   if (kind === "medals") h = `<h2>🏅 LOGROS</h2><div class="medals">${LESSONS.map((l) => `<div class="m ${lessonDone(S, l.id) ? "" : "off"}"><span>${l.medal}</span>${l.medalName}</div>`).join("")}</div>
     <p>Nivel <b>${S.level}</b> · Mejor racha: <b>🔥${S.best}</b> · Frases: <b>${Object.keys(S.phrases).length}</b></p>
-    <h2>👕 ROPA</h2><div class="skins">${mySkins().map((k) => `<button class="skin ${S.skin === k.id ? "on" : ""}" data-id="${k.id}" ${S.level >= k.level ? "" : "disabled"}><img src="${skinFace(k)}"><span>${S.level >= k.level ? k.name : "🔒 Nivel " + k.level}</span></button>`).join("")}</div>`;
+    `;
   p.innerHTML = h + `<button id="p-close">Cerrar (ESC)</button>`; p.classList.remove("hidden");
   $("p-close").onclick = closePanel;
   p.querySelectorAll(".say").forEach((r) => (r.onclick = () => say(r.dataset.en)));

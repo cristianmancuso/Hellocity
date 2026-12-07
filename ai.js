@@ -172,7 +172,7 @@ const ROPA = {
 SKINS.length = 0;
 for (const g of ["chico", "chica"]) {
   SKINS.push({ id: `${g}-hd`, g, name: g === "chico" ? "Clásico" : "Clásica", level: 1, look: { ai: `p:${g}-hd` } });
-  ROPA[g].forEach((name, i) => SKINS.push({ id: `${g}${i}`, g, name, level: 2 + Math.floor(i / 3), look: { ai: `p:${g}${i}` } }));
+  // (sin cambios de ropa: solo el atuendo clásico)
 }
 SKINS.forEach((k) => { const f = k.look.ai; WALK_FILE[f] = f; const im = new Image(); im.src = `assets/jugador/cut/${f.slice(2)}.png`; WALK_IMG[f] = im; });
 const mySkins = () => SKINS.filter((k) => k.g === (S.gender || "chico"));
