@@ -9,18 +9,40 @@ const ROOM_ART = {
       "X..qqq.qqq.X", "X..qqq.qqq.X", "X..........X", "X.qqq...qqqX", "X.qqq...qqqX", "XXXXX.XXXXXX", "XXXXXEXXXXXX"] },
 };
 const RA_BOX = [10, 10, 830, 1000]; // la habitación dentro de cada hoja
+
+// ---------- Los otros 8 edificios (una sola hoja con 10 habitaciones) ----------
+Object.assign(ROOM_ART, {
+  bank: { src: "assets/propio/interiores.webp", name: "BANK", es: "banco", box: [7, 5, 384, 223],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "XqqqqqqqqqqqqqqX", "Xqq.qqqqqqqq...X", "Xq.........qqqqX", "Xqqqq......qqqqX", "X.qqq......qqqqX", "XXXXXXXEXXXXXXXX"] },
+  library: { src: "assets/propio/interiores.webp", name: "LIBRARY", es: "biblioteca", box: [774, 5, 1152, 223],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "XqqqqqqqqqqqqqqX", "Xq....qqqq..qqqX", "Xqq.qqq...qqq..X", "Xqq.qqq...qqq.qX", "X..............X", "XXXXXXXEXXXXXXXX"] },
+  cityhall: { src: "assets/propio/interiores.webp", name: "CITY HALL", es: "municipalidad", box: [7, 232, 384, 448],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "XqqqqqqqqqqqqqqX", "Xqq.qqqqqqq.qq.X", "Xq.............X", "Xq.........qqqqX", "X.qqq......qqqqX", "XXXXXXXEXXXXXXXX"] },
+  garage: { src: "assets/propio/interiores.webp", name: "GARAGE", es: "taller", box: [774, 232, 1152, 448],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "Xq.....qqqqqqqqX", "Xqq...qqqq.....X", "Xqq...qqqq...qqX", "Xqq...........qX", "Xqq.........qqqX", "XXXXXXXEXXXXXXXX"] },
+  clothes: { src: "assets/propio/interiores.webp", name: "CLOTHES STORE", es: "tienda de ropa", box: [7, 455, 384, 638],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "Xq.qqqq.qqqqqqqX", "X..............X", "Xqq.qqq.qqq.qq.X", "Xqq.qqq.qqq.qq.X", "X..............X", "XXXXXXXEXXXXXXXX"] },
+  apts: { src: "assets/propio/interiores.webp", name: "APARTMENTS", es: "departamentos", box: [774, 455, 1152, 638],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "Xq..........qqqX", "X..............X", "X.qqqq.........X", "X.qqqqq...qqqq.X", "X..............X", "XXXXXXXEXXXXXXXX"] },
+  h2: { src: "assets/propio/interiores.webp", name: "HOUSE", es: "casa", box: [7, 644, 384, 829],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "Xqqqqqq...qq.qqX", "Xq.....qqqq...qX", "Xqqqqq.......qqX", "Xq.qq...qq...qqX", "X..............X", "XXXXXXXEXXXXXXXX"] },
+  h3: { src: "assets/propio/interiores.webp", name: "HOUSE", es: "casa", box: [774, 644, 1152, 829],
+    grid: ["XXXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXXX", "XqqqqqqqqqqqqqqX", "Xq..qqqqq.qq.qqX", "Xqq..........qqX", "Xqq...qqqq...qqX", "X.....qqqq.qqqqX", "Xq.............X", "XXXXXXXEXXXXXXXX"] },
+});
+const IMGS_RA = {};
 for (const [id, r] of Object.entries(ROOM_ART)) {
-  r.img = new Image(); r.img.src = r.src; r.img.onload = () => MAPS.city && buildMaps();
+  r.img = IMGS_RA[r.src] || (IMGS_RA[r.src] = Object.assign(new Image(), { src: r.src, onload: () => MAPS.city && buildMaps() }));
   ROOMS[id] = { name: r.name, es: r.es, floor: "tile", wall: "#9fc3e0", door: id, grid: r.grid };
 }
-// puertas en la ciudad
+// puertas en la ciudad (los edificios sin puerta la tienen abajo al medio)
+["bank", "library", "cityhall", "garage", "clothes", "apts", "h2", "h3"].forEach((id) => { const b = BUILDINGS.find((x) => x.id === id); if (b && !b.door) b.door = [b.x + Math.floor(b.w / 2), b.y + b.h - 1]; });
 Object.assign(BUILDINGS.find((b) => b.id === "pharmacy"), { door: [45, 28], label: "CLINIC" });
 Object.assign(BUILDINGS.find((b) => b.id === "diner"), { door: [53, 29] });
 
 function paintRoomArt(id) {
   const r = ROOM_ART[id], m = MAPS[id]; if (!m || !r.img.naturalWidth) return;
   const c = m.canvas.getContext("2d"); c.setTransform(2, 0, 0, 2, 0, 0); c.imageSmoothingQuality = "high";
-  const [a, b, x2, y2] = RA_BOX; c.drawImage(r.img, a, b, x2 - a, y2 - b, 0, 0, m.w * TS, m.h * TS);
+  const [a, b, x2, y2] = r.box || RA_BOX; c.drawImage(r.img, a, b, x2 - a, y2 - b, 0, 0, m.w * TS, m.h * TS);
 }
 const _bmRooms = buildMaps;
 buildMaps = function () { _bmRooms(); Object.keys(ROOM_ART).forEach(paintRoomArt); };
@@ -53,6 +75,7 @@ const ROOM_PROPS = {
   draw = function () {
     _drawRooms();
     const r = ROOM_ART[S.map], m = MAPS[S.map]; if (!r || !m || !r.img.naturalWidth || S.inCar) return;
+    if (!ROOM_PROPS[S.map]) return;
     const [a, b, x2, y2] = RA_BOX, kx = (m.w * TS) / (x2 - a), ky = (m.h * TS) / (y2 - b);
     const ox = camX4(), oy = camY4(), feet = S.y * TS, px = S.x * TS;
     ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingQuality = "high";
@@ -64,4 +87,27 @@ const ROOM_PROPS = {
     });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
+}
+// gente que pasa adentro de su edificio
+{
+  const put = (id, map, x, y) => { const n = NPCS.find((k) => k.id === id); if (n) Object.assign(n, { map, x, y, dir: "down" }); };
+  put("ch_teller", "bank", 8, 5);      // Tom, frente a las ventanillas
+  put("mayor", "cityhall", 8, 5);      // el alcalde, frente a su escritorio
+  put("ch_secretary", "cityhall", 3, 5); // Sue, al costado
+  put("shop", "clothes", 7, 4);        // Mia, la vendedora
+  put("books", "library", 7, 5);       // Ben, el librero
+  if (typeof CAPS !== "undefined") {
+    CAPS.find((c) => c.id === "banco").where = "adentro del BANK, en el centro";
+    CAPS.find((c) => c.id === "banco").tip = "Para cobrar un sueldo necesitás una cuenta. Entrá al BANK: Tom te atiende en las ventanillas.";
+    CAPS.find((c) => c.id === "muni").where = "adentro de CITY HALL, en el norte";
+    CAPS.find((c) => c.id === "muni").tip = "¡El alcalde quiere conocerte! Entrá a CITY HALL, en el norte: Sue, la secretaria, te espera.";
+    QUESTS.forEach((q) => { q.text = q.text.replace("el BANK, en el centro", "adentro del BANK, en el centro").replace("el norte, en CITY HALL", "adentro de CITY HALL, en el norte"); });
+  }
+}
+// el taller está pegado al borde de abajo: su puerta mira hacia arriba
+{
+  const g = BUILDINGS.find((b) => b.id === "garage"); if (g) g.door = [34, 41];
+  const _goToGarage = goTo;
+  goTo = function (map, x, y, dir) { if (map === "city" && S.map === "garage") { y = 40.5; dir = "up"; } return _goToGarage(map, x, y, dir); };
+  const rita = NPCS.find((n) => n.id === "rita"); if (rita) rita.x = 31; // no tapar la puerta del banco
 }
