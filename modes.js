@@ -18,7 +18,39 @@ const SIMPLE = {
   "Sure! Can I see your ID, please?": ["Your ID, please.", "Tu documento, por favor.", "Here you are.", "Acá tiene."],
   "Thank you. What's your address?": ["Where do you live?", "¿Dónde vivís?", "I live on Oak Street.", "Vivo en la calle Oak."],
   "Please sign here. How much do you want to deposit today?": ["Sign here, please. How much money?", "Firmá acá, por favor. ¿Cuánta plata?", "Fifty dollars, please.", "Cincuenta dólares, por favor."],
+  // Cap. 2 Compras
+  "Now go and practice! Order a coffee at the COFFEE shop and buy milk, eggs and apples at the MARKET.": ["Now, go! Buy a coffee. Then buy milk, eggs and apples.", "¡Ahora andá! Comprá un café. Después comprá leche, huevos y manzanas."],
+  "You're back! Did you buy everything?": ["Hi again! Do you have everything?", "¡Hola de nuevo! ¿Tenés todo?", "Yes! Milk, eggs and apples.", "¡Sí! Leche, huevos y manzanas."],
+  "Was it cheap or expensive?": ["Cheap or expensive?", "¿Barato o caro?", "Cheap!", "¡Barato!"],
+  // Cap. 4 Trabajo
+  "Hi! You're here for the job interview, right?": ["Hi! Are you here for the job?", "¡Hola! ¿Venís por el trabajo?", "Yes, I am!", "¡Sí!"],
+  "Great. Tell me about yourself.": ["Good. Are you a good worker?", "Bien. ¿Sos buen trabajador/a?", "Yes! I work hard.", "¡Sí! Trabajo mucho."],
+  "Do you have any experience?": ["Do you have experience?", "¿Tenés experiencia?", "No, but I learn fast.", "No, pero aprendo rápido."],
+  "Can you work part-time, on the morning shift?": ["Can you work in the morning?", "¿Podés trabajar a la mañana?", "Yes, I can.", "Sí, puedo."],
+  // Cap. 5 Hospital
+  "Hello, I'm Dr. Patel. What's the problem?": ["Hello! I'm Dr. Patel. Are you sick?", "¡Hola! Soy el Dr. Patel. ¿Estás enfermo/a?", "Yes. I have a fever.", "Sí. Tengo fiebre."],
+  "Do you have a cough or a sore throat?": ["Does your throat hurt?", "¿Te duele la garganta?", "Yes, it does.", "Sí, me duele."],
+  "Since when do you feel like this?": ["Since when?", "¿Desde cuándo?", "Since yesterday.", "Desde ayer."],
+  "Take one pill twice a day. Here's your prescription.": ["Take one pill two times a day.", "Tomá una pastilla dos veces por día.", "Okay. Thank you, doctor!", "Bueno. ¡Gracias, doctor!"],
+  // Cap. 6 Bar
+  "Welcome! What would you like to drink?": ["Hi! What do you want to drink?", "¡Hola! ¿Qué querés tomar?", "A soda, please.", "Una gaseosa, por favor."],
+  "Are you here with friends?": ["Are you with friends?", "¿Estás con amigos?", "Yes! A table for four, please.", "¡Sí! Una mesa para cuatro, por favor."],
+  "Your friends are asking who pays tonight. What do you say?": ["Who pays tonight?", "¿Quién paga esta noche?", "Me! Cheers!", "¡Yo! ¡Salud!"],
+  "Here's the check. Anything else?": ["Here's the check.", "Acá está la cuenta.", "Thanks! Here's a tip.", "¡Gracias! Acá tenés una propina."],
+  // Cap. 7 Taller
+  "Your car needs help! Talk to Mike at the GARAGE and fill it up at the GAS STATION.": ["Your car is broken! Go to Mike at the GARAGE. Then go to the GAS STATION.", "¡Tu auto está roto! Andá con Mike al GARAGE. Después andá a la GAS STATION."],
+  "How's your car now?": ["Is your car okay now?", "¿Tu auto está bien ahora?", "Yes! It's great.", "¡Sí! Está genial."],
+  "Now, how do you get to City Hall from here?": ["Where is City Hall?", "¿Dónde está City Hall?", "Go straight and turn left.", "Seguí derecho y doblá a la izquierda."],
+  // Cap. 8 Municipalidad
+  "The mayor has a problem today. He lost his keys! Go talk to Mayor Brown. He's right over there.": ["The mayor has no keys! Go and talk to him.", "¡El alcalde no tiene sus llaves! Andá a hablar con él."],
+  "Congratulations! The whole city is proud of you. Welcome home!": ["Congratulations! Welcome home!", "¡Felicitaciones! ¡Bienvenido/a a casa!"],
+  "You did great! Thank you so much!": ["Very good! Thank you!", "¡Muy bien! ¡Gracias!"],
 };
+// frases con nombre adentro (la persona que te recibe en cada capítulo)
+const SIMPLE_RE = [
+  [/^Hi! I'm (.+)\. Welcome! Let me teach you some useful words first\.$/, (m) => [`Hi! I'm ${m[1]}. Let's learn some words!`, `¡Hola! Soy ${m[1]}. ¡Aprendamos unas palabras!`]],
+  [/^Hi! I'm (.+)\. We'll meet later in your story!$/, (m) => [`Hi! I'm ${m[1]}. See you later!`, `¡Hola! Soy ${m[1]}. ¡Nos vemos más adelante!`]],
+];
 // presentaciones cortitas
 const SHORT_INTRO = {
   lisa: ["Hi! I'm Lisa. I'm your neighbor.", "¡Hola! Soy Lisa. Soy tu vecina."], jake: ["Hi! I'm Jake. This is my dog, Buddy.", "¡Hola! Soy Jake. Este es mi perro, Buddy."],
@@ -42,7 +74,7 @@ const SHORT_INTRO = {
 function adaptNode(node) {
   if (!node || typeof node.say !== "string") return;
   if (!node._orig) node._orig = { say: node.say, es: node.es };
-  const key = node._orig.say, s = SIMPLE[key] || (node === DLG?.npc?.nodes?.__meet && SHORT_INTRO[DLG.npc.id] && [...SHORT_INTRO[DLG.npc.id]]);
+  const key = node._orig.say, re = SIMPLE_RE.map(([r, f]) => { const m = key.match(r); return m && f(m); }).find(Boolean), s = SIMPLE[key] || re || (node === DLG?.npc?.nodes?.__meet && SHORT_INTRO[DLG.npc.id] && [...SHORT_INTRO[DLG.npc.id]]);
   const good = node.options?.find((o) => o.ok);
   if (good && !good._orig) good._orig = { en: good.en, es: good.es };
   if (modeNow() === "cero" && s) {
