@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Wordville — Aprendé inglés jugando</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="game">
+  <div id="hud">
+    <div class="hud-left">
+      <b>🏘️ Wordville</b>
+      <span>🪙 <b id="coins">0</b></span>
+      <span>⭐ <b id="xp">0</b></span>
+      <span id="inv"></span>
+    </div>
+    <div class="hud-right">
+      <button id="btn-quests">📜 Misiones</button>
+      <button id="btn-dict">📕 Frases</button>
+    </div>
+  </div>
+  <div id="screen">
+    <canvas id="canvas" width="960" height="640"></canvas>
+    <div id="prompt" class="hidden">Tocá <b>Espacio</b> o 💬 para hablar</div>
+    <div id="dialog" class="hidden"></div>
+    <div id="panel" class="hidden"></div>
+    <div id="intro">
+      <h1>🏘️ Wordville</h1>
+      <p>Llegaste a un pueblo donde todos hablan <b>inglés</b>.<br>Caminá, hablá con la gente y ayudalos.</p>
+      <p class="keys">⬆️⬇️⬅️➡️ o WASD para caminar · <b>Espacio</b> para hablar</p>
+      <p class="small">Si elegís una respuesta que no tiene sentido… ¡pasan cosas raras! 😄<br>Podés responder hablando con 🎤 (Chrome / Edge).</p>
+      <button id="play">▶ Jugar</button>
+    </div>
+  </div>
+  <div id="pad">
+    <div class="dpad">
+      <button data-dir="up">▲</button>
+      <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+    </div>
+    <button id="act">💬</button>
+  </div>
+</div>
+<div id="confetti"></div>
+<script src="npcs.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

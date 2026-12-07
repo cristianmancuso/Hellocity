@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>La Aldea — Aprendé inglés jugando</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="game">
+  <div id="hud">
+    <div class="hud-left">
+      <span class="money"><img src="../../assets/vhaldor/objetos/moneda_antigua.png" class="coin"> <span id="coins">20</span></span>
+      <span id="cart"></span>
+    </div>
+    <div class="hud-right">
+      <button id="btn-quests">MISIONES</button>
+      <button id="btn-dict">FRASES</button>
+      <button id="btn-music">♪ OFF</button>
+    </div>
+    <div id="goal"></div>
+  </div>
+  <div id="screen">
+    <canvas id="canvas"></canvas>
+    <div id="prompt" class="hidden"></div>
+    <div id="toast"></div>
+    <div id="dialog" class="hidden"></div>
+    <div id="panel" class="hidden"></div>
+    <div id="intro">
+      <h1>LA ALDEA</h1>
+      <p>Sos <b>Tobías</b> y vivís en una aldea donde todos hablan <b>inglés</b>.<br>Mamá necesita que hagas las compras en el mercado.</p>
+      <p class="keys">FLECHAS / WASD: caminar · ESPACIO: hablar, subir a la carreta · 1-2-3: elegir respuesta</p>
+      <p class="small">Si respondés algo sin sentido… ¡pasan cosas raras! 😄<br>Con 🎤 podés responder hablando (Chrome / Edge).</p>
+      <p id="loading" class="small">Cargando la aldea…</p>
+      <button id="play" disabled>▶ JUGAR</button>
+    </div>
+  </div>
+  <p class="foot">Arte: Vhaldor · Mancuso Digital Games ·
+    <a href="../../practica.html">Ejercicios sueltos</a> · <a href="../wordville/index.html">Wordville</a></p>
+</div>
+<div id="confetti"></div>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

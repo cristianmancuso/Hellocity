@@ -1,0 +1,120 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #1a1c2c; color: #f4f4f4; font-family: "VT323", "Consolas", monospace; font-size: 22px; overflow-x: hidden; }
+button { font: inherit; cursor: pointer; }
+.hidden { display: none !important; }
+#game { max-width: 1000px; margin: 0 auto; padding: 8px; }
+.pix { font-family: "Press Start 2P", monospace; }
+
+/* Borde pixel (sin esquinas redondeadas) */
+.frame, #hud, #dialog, #panel, #intro, #screen {
+  border: 4px solid #f4f4f4; box-shadow: 0 0 0 4px #1a1c2c, 6px 6px 0 4px #000;
+}
+#hud {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 14px;
+  background: #333c57; padding: 6px 12px; margin: 4px 4px 14px;
+}
+.hud-left { display: flex; gap: 16px; align-items: center; }
+.money { font-family: "Press Start 2P", monospace; font-size: 14px; color: #a7f070; }
+.fuelbar { display: inline-block; width: 80px; height: 14px; background: #1a1c2c; border: 2px solid #f4f4f4; vertical-align: middle; }
+#fuel { display: block; height: 100%; background: #ffcd75; transition: width .3s; }
+#fuel.low { background: #b13e53; animation: blink .5s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+#cart img { height: 22px; image-rendering: pixelated; vertical-align: middle; }
+#goal { width: 100%; color: #ffcd75; font-size: 20px; }
+.hud-right button, .tool, .close-panel, .reset {
+  background: #f4f4f4; color: #1a1c2c; border: 0; padding: 4px 10px; box-shadow: 3px 3px 0 #000;
+  font-family: "Press Start 2P", monospace; font-size: 10px;
+}
+.hud-right button:active, .tool:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #000; }
+
+#screen { position: relative; overflow: hidden; background: #1a1c2c; margin: 4px; }
+canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+#prompt {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  background: #1a1c2c; color: #ffcd75; padding: 4px 12px; border: 3px solid #ffcd75; white-space: nowrap;
+  animation: blink 1s steps(2) infinite;
+}
+#toast {
+  position: absolute; bottom: 12px; left: 50%; transform: translate(-50%, 30px); opacity: 0; transition: .25s;
+  background: #f4f4f4; color: #1a1c2c; padding: 6px 14px; border: 3px solid #1a1c2c; box-shadow: 4px 4px 0 #000; max-width: 92%; text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s steps(4); }
+#fade.on { opacity: 1; }
+
+/* Caja de diálogo estilo RPG */
+#dialog {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; max-height: 86%; overflow: auto;
+  background: #1a1c2c; display: flex; gap: 14px; padding: 12px; animation: up .2s steps(4);
+}
+@keyframes up { from { transform: translateY(30px); opacity: 0; } }
+.who { text-align: center; flex: 0 0 96px; }
+.portrait { width: 96px; image-rendering: pixelated; border: 3px solid #f4f4f4; display: block; }
+.portrait.boing { animation: boing .5s steps(6); }
+@keyframes boing { 25% { transform: translate(-6px,0) rotate(-8deg); } 50% { transform: translate(6px,-6px) rotate(8deg); } 75% { transform: translate(-3px,0); } }
+.name { margin-top: 4px; color: #ffcd75; font-size: 18px; }
+.talk { flex: 1; min-width: 0; }
+.line { font-size: 30px; line-height: 1.05; }
+.tools { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.tool { font-size: 9px; padding: 5px 8px; }
+.es { color: #94b0c2; font-size: 22px; margin-bottom: 6px; }
+.opts { display: grid; gap: 6px; margin-top: 6px; }
+.opt {
+  text-align: left; background: #333c57; color: #f4f4f4; border: 3px solid #94b0c2; padding: 4px 10px; font-size: 26px;
+  display: flex; align-items: center; gap: 10px;
+}
+.opt:hover:not(:disabled), .opt:focus { border-color: #ffcd75; background: #3b5dc9; outline: none; }
+.opt:hover:not(:disabled)::before { content: "▶"; color: #ffcd75; margin-right: -4px; }
+.opt .num { font-family: "Press Start 2P", monospace; font-size: 10px; background: #f4f4f4; color: #1a1c2c; padding: 3px 5px; }
+.opt .hear { margin-left: auto; font-size: 16px; opacity: .7; }
+.opt.right { background: #257179; border-color: #a7f070; }
+.opt.wrong { background: #7a2840; border-color: #b13e53; text-decoration: line-through; opacity: .55; }
+.feedback:empty { display: none; }
+.feedback { margin-top: 8px; padding: 6px 10px; font-size: 22px; border: 3px solid; }
+.feedback.good { border-color: #a7f070; color: #a7f070; }
+.feedback.bad { border-color: #ef7d57; color: #ffd0c0; background: #3a1a2a; }
+.reaction { color: #ffcd75; font-size: 26px; margin-bottom: 4px; }
+.mic { margin-top: 10px; background: #b13e53; color: #f4f4f4; border: 3px solid #f4f4f4; padding: 4px 14px; box-shadow: 3px 3px 0 #000; }
+.mic.listening { animation: blink .4s steps(2) infinite; }
+.heard { font-size: 20px; margin-top: 4px; color: #94b0c2; }
+
+/* Paneles */
+#panel, #intro {
+  position: absolute; inset: 0; margin: auto; width: min(560px, 92%); height: fit-content; max-height: 92%; overflow: auto;
+  background: #1a1c2c; padding: 18px 22px;
+}
+#intro { text-align: center; background: #333c57; }
+#intro h1 { font-family: "Press Start 2P", monospace; font-size: 30px; color: #ffcd75; text-shadow: 4px 4px 0 #b13e53; margin: 6px 0 14px; }
+#intro .keys { background: #1a1c2c; padding: 8px; font-size: 20px; color: #a7f070; }
+#play { font-family: "Press Start 2P", monospace; font-size: 16px; background: #38b764; color: #1a1c2c; border: 0; padding: 12px 26px; box-shadow: 5px 5px 0 #000; animation: blink 1.2s steps(2) infinite; }
+h2, h3 { font-family: "Press Start 2P", monospace; font-size: 14px; color: #ffcd75; }
+.small { font-size: 19px; color: #94b0c2; }
+.quests, .dict { list-style: none; padding: 0; margin: 0 0 10px; }
+.quests li, .dict li { padding: 4px 0; border-bottom: 2px dotted #333c57; }
+.quests li.done { color: #a7f070; }
+.close-panel { float: right; margin-top: 10px; }
+
+.foot { text-align: center; font-size: 18px; } .foot a { color: #94b0c2; }
+#confetti span { position: fixed; top: -40px; font-size: 26px; animation: fall 3s linear forwards; z-index: 20; pointer-events: none; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+/* ---------- Aldea (arte de Vhaldor) ---------- */
+body { background: #1f1a14; }
+#hud, #intro { background: #3a2a1c; }
+#dialog, #panel { background: #241a12; }
+.opt { background: #4a3523; border-color: #c88a4a; }
+.opt:hover:not(:disabled), .opt:focus { background: #6b4a2a; }
+.coin { width: 26px; vertical-align: middle; image-rendering: pixelated; }
+.money { color: #ffcd75; }
+#cart img { height: 34px; }
+.ico { width: 28px; vertical-align: middle; image-rendering: pixelated; }
+.who { flex: 0 0 150px; }
+.portrait { width: 150px; image-rendering: auto; background: #6b4a2a; }
+.portrait.item { image-rendering: pixelated; padding: 20px; background: #f4e4c4; }
+#intro h1 { color: #ffcd75; text-shadow: 4px 4px 0 #7a3e2a; }
+#play:disabled { opacity: .4; animation: none; }
+
+/* ---------- Escritorio: el juego ocupa la ventana ---------- */
+#game { max-width: none; width: min(100vw, calc((100vh - 150px) * 1.6)); min-width: 900px; }
+.foot { font-size: 16px; margin: 6px 0 0; }

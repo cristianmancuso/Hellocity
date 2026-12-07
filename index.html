@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Hello City — Aprendé inglés de EE.UU. jugando</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="game">
+  <div id="hud">
+    <div class="hud-left">
+      <span class="money" id="money">$30</span>
+      <span class="lvl">NIVEL <b id="lvl">1</b> <span class="xp"><span id="xpbar"></span></span></span>
+      <span id="combo"></span>
+      <span id="cart"></span>
+    </div>
+    <div class="hud-right">
+      <button id="btn-quests" title="Q">📋 MISIONES</button>
+      <button id="btn-dict" title="F">📖 FRASES</button>
+      <button id="btn-medals" title="L">🏅 LOGROS</button>
+      <button id="btn-subs" title="T">💬 SUBS ON</button>
+    </div>
+    <div id="goal"></div>
+  </div>
+  <div id="screen">
+    <canvas id="canvas"></canvas>
+    <div id="fade"></div>
+    <div id="prompt" class="hidden"></div>
+    <div id="toast"></div>
+    <div id="dialog" class="hidden"></div>
+    <div id="lesson" class="hidden"></div>
+    <div id="panel" class="hidden"></div>
+    <div id="popup" class="hidden"></div>
+    <div id="intro">
+      <h1>HELLO CITY</h1>
+      <p>Sos <b>Alex</b> y acabás de llegar a una ciudad de <b>Estados Unidos</b> donde todos hablan inglés.</p>
+      <p>Empezás en la <b>Language School</b>: y de ahí arranca tu nueva vida: conseguí casa, compras, banco, trabajo, médico, amigos… cada capítulo te lleva a un lugar nuevo y te enseña sus palabras.</p>
+      <p class="keys">FLECHAS / WASD caminar · ESPACIO hablar / auto · 1-2-3 responder<br>Q misiones · F frases · L logros · T subtítulos · B álbum<br>I mi inglés · R repasar · P teléfono · G dictado</p>
+      <p class="small">💬 Con subtítulos ves la traducción. Sin subtítulos (modo experto) ganás <b>x1.5 XP</b>.<br>Si respondés algo sin sentido… ¡pasan cosas graciosas! 😄 · 🎤 Podés responder hablando (Chrome / Edge).</p>
+      <p class="pick">¿Con quién jugás? <button class="pick-g" data-g="chico">🧑 Chico</button> <button class="pick-g" data-g="chica">👩 Chica</button></p>
+    <button id="play">▶ JUGAR</button>
+    </div>
+  </div>
+  <p class="foot"><button id="btn-reset" class="link">Empezar de cero</button> · Otras versiones:
+    <a href="practica.html">Ejercicios</a> · <a href="versiones/aldea/index.html">La Aldea</a> · <a href="versiones/wordville/index.html">Wordville</a></p>
+</div>
+<div id="confetti"></div>
+<script src="art.js"></script>
+<script src="lessons.js"></script>
+<script src="world.js"></script>
+<script src="kenney.js"></script>
+<script src="ai.js"></script>
+<script src="fun.js"></script>
+<script src="game.js"></script>
+<script src="fun2.js"></script>
+<script src="fun3.js"></script>
+<script src="fun4.js"></script>
+  <script src="story.js"></script>
+  <script src="interiors.js"></script>
+  <script src="name.js"></script>
+  <script src="splash.js"></script>
+</body>
+</html>
