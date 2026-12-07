@@ -266,3 +266,6 @@ choose = function (i) {
   }
   return r;
 };
+
+// ---------- 14. Nadie tapa una puerta ----------
+[["lisa", 12, 20], ["pharma", 43, 30]].forEach(([id, x, y]) => { const n = NPCS.find((k) => k.id === id); if (n) { n.x = x; n.y = y; } });
