@@ -349,3 +349,7 @@ body { background: #f3efe8; color: #2b2a33; }
 #d-help { margin-right: 8px; }
 .soft-who { font-size: .9em; opacity: .85; margin-bottom: 4px; }
 #d-react .why { line-height: 1.45; }
+.chat-help { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.chat-help p { width: 100%; margin: 0; }
+.chat-help button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.2; }
+.chat-help .es { font-size: .78em; opacity: .7; font-weight: 400; }

@@ -172,3 +172,86 @@ answer = function (good, given) {
   }
   return r;
 };
+
+// ---------- 8. El súper: la flecha te lleva a cada estante y la lista se ve siempre en el capítulo 2 ----------
+function shelfOf(item) {
+  const m = MAPS.super; if (!m) return null;
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.grid[y][x] === "H" && itemAt("super", x, y) === item) return { x, y };
+  return null;
+}
+const _guideTargetB = guideTarget;
+guideTarget = function () {
+  const t = _guideTargetB();
+  if (t && t.label?.startsWith("Cashier") && !S.paid && !hasAll(S)) {
+    const item = S.list.find((i) => !S.cart.includes(i)), p = item && shelfOf(item);
+    if (p) return { map: "super", x: p.x + 0.5, y: p.y + 0.5, label: `Estante: ${ITEMS[item].word}`, shelf: item };
+  }
+  return t;
+};
+const _hudB = hud;
+hud = function () {
+  _hudB();
+  if (!S.inCar && !S.paid && chNow() === 2 && vocDone(S, CAPS[1])) $("cart").textContent = "🛒 " + S.list.map((i) => (S.cart.includes(i) ? "✅" : "⬜") + ITEMS[i].word).join(" ");
+};
+
+// ---------- 9. La flecha también te lleva a las lecciones y a las tareas del capítulo 8 ----------
+{
+  const npcAt = (id) => { const p = NPCS.find((k) => k.id === id); return p && { map: p.map, x: p.x + 0.5, y: p.y + 0.5, label: p.name.replace(/ \(.*\)/, "") }; };
+  const lessonsDone = () => LESSONS.filter((l) => lessonDone(S, l.id)).length;
+  const _gt = guideTarget;
+  guideTarget = function () {
+    const n = chNow();
+    // una lección con la profesora por capítulo (así no quedan todas para el final)
+    if (lessonDue()) return { ...npcAt("teacher"), label: `Ms. Johnson (lección ${lessonsDone() + 1})` };
+    if (n === 8 && vocDone(S, CAPS[7])) {
+      const s = S;
+      if (!s.askedKeys) return npcAt("mayor");
+      if (!s.keysFound) return { map: "city", x: 19.5, y: 5.6, label: "Llaves del alcalde 🔑", keys: true };
+      if (!s.keysBack) return npcAt("mayor");
+      if (!s.tourist) return npcAt("tourist");
+      if (!s.diploma) return nextLesson(S) ? { ...npcAt("teacher"), label: `Ms. Johnson (lección ${lessonsDone() + 1})` } : npcAt("mayor");
+    }
+    return _gt();
+  };
+}
+
+// ---------- 10. Las lecciones van en orden (1, 2, 3…) y no dependen de misiones sueltas ----------
+LESSONS.forEach((l) => (LESSON_REQ[l.id] = () => true));
+
+// ---------- 11. Cuando toca lección, la profesora te la ofrece primero ----------
+function lessonDue(s = S) {
+  const n = chNow(s), done = LESSONS.filter((l) => lessonDone(s, l.id)).length;
+  return n >= 2 && nextLesson(s) && (done < Math.min(LESSONS.length, n) || (n === 8 && s.keysBack && s.tourist)) ? nextLesson(s) : null;
+}
+{
+  const t = NPCS.find((n) => n.id === "teacher"), g = Object.getOwnPropertyDescriptor(t.nodes, "guide").get, hn = t.hasNew;
+  Object.defineProperty(t.nodes, "guide", { configurable: true, get: () => {
+    const l = lessonDue(); if (!l) return g();
+    const num = LESSONS.indexOf(l) + 1;
+    return { say: `Hi! It's time for lesson ${num}: ${l.title}. Are you ready?`, es: `¡Hola! Es hora de la lección ${num}: ${l.title}. ¿Estás listo?`,
+      options: [ok("Yes, let's go!", "¡Sí, vamos!", null, () => setTimeout(() => openLesson(l.id), 700)), ok("Later, please.", "Más tarde, por favor.")] };
+  } });
+  t.hasNew = (s) => !!lessonDue(s) || hn(s);
+}
+
+// ---------- 12. Chat con Charlie: frases para tocar si recién empezás ----------
+const CHAT_HELP = [["My name is NAME.", "Me llamo NAME."], ["I'm fine, thanks. And you?", "Bien, gracias. ¿Y vos?"], ["I'm from Argentina.", "Soy de Argentina."],
+  ["I like music.", "Me gusta la música."], ["I'm learning English.", "Estoy aprendiendo inglés."], ["What do you like?", "¿Qué te gusta?"], ["Bye!", "¡Chau!"]];
+const _openChatB = openChat;
+openChat = function () {
+  const r = _openChatB();
+  if (modeNow() === "bien") return r;
+  const box = $("chat"); box.querySelector(".bubble.them")?.insertAdjacentHTML("beforeend", `<span class="es">¡Hola! Soy Charlie. ¡Chateemos en inglés! ¿Cómo te llamás?</span>`);
+  const inp = $("chat-in"); inp.placeholder = `Ej: My name is ${pname()}.`;
+  const d = document.createElement("div"); d.className = "chat-help";
+  d.innerHTML = `<p class="small">💡 ¿No sabés qué escribir? Tocá una frase y después <b>Enviar</b>:</p>` + CHAT_HELP.map(([en, es], k) => `<button class="mini" data-k="${k}" title="${es.replace("NAME", pname())}">${en.replace("NAME", pname())}<span class="es">${es.replace("NAME", pname())}</span></button>`).join("");
+  inp.closest("p").after(d);
+  d.querySelectorAll("button").forEach((b) => (b.onclick = () => { inp.value = CHAT_HELP[+b.dataset.k][0].replace("NAME", pname()); inp.focus(); }));
+  return r;
+};
+// tu nombre con acento (Lucía, José…) no es "español": lo sacamos antes de chequear el idioma
+const _chatReplyB = chatReply;
+chatReply = function (t) {
+  const nm = pname(), safe = nm ? t.split(nm).join("Alex") : t;
+  return _chatReplyB(safe).split("Alex").join(nm || "Alex");
+};
