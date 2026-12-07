@@ -39,6 +39,7 @@ function guidePoint() {
 const _drawGuide = draw;
 draw = function () {
   _drawGuide();
+  const ctx = ovCtx();
   if (!S.guide || busy || !S.tutDone) return;
   const p = guidePoint(); if (!p) return;
   const m = MAPS[S.map], fx = S.inCar ? S.carX : S.x, fy = S.inCar ? S.carY : S.y;
@@ -47,7 +48,6 @@ draw = function () {
   cy = m.h <= VH ? (m.h * TS - VH * TS) / 2 : Math.max(0, Math.min(cy, m.h * TS - VH * TS));
   const W = VW * TS, H = VH * TS, t = performance.now(), bob = Math.sin(t / 220) * 2;
   const X = p.x * TS - cx, Y = p.y * TS - cy;
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
   const near = Math.hypot(p.x - fx, p.y - fy) < 1.6;
   if (X > 8 && X < W - 8 && Y > 14 && Y < H - 8) {
     if (!near) { // flecha que rebota sobre el objetivo
@@ -64,11 +64,10 @@ draw = function () {
     ctx.fillStyle = "#ffcd75"; ctx.strokeStyle = "#1a1c2c"; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(9 + bob, 0); ctx.lineTo(-4 + bob, -7); ctx.lineTo(-1 + bob, 0); ctx.lineTo(-4 + bob, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
-    ctx.font = "bold 7px sans-serif"; ctx.textAlign = "center";
+    ctx.font = "800 7px Nunito, system-ui, sans-serif"; ctx.textAlign = "center";
     const tw = ctx.measureText(p.label).width / 2 + 4, lx = Math.max(tw, Math.min(W - tw, ex - Math.cos(a) * (tw + 10))), ly = Math.max(10, Math.min(H - 6, ey - Math.sin(a) * 14));
     ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(26,28,44,.85)"; ctx.strokeText(p.label, lx, ly); ctx.fillStyle = "#fff"; ctx.fillText(p.label, lx, ly);
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
 };
 // botón para apagar/prender la guía
 addHudButton("btn-guide", "🧭", "Guía: flecha al próximo objetivo (on/off)", () => { S.guide = !S.guide; save(); toast(S.guide ? "🧭 Guía activada" : "🧭 Guía desactivada", 1500); });

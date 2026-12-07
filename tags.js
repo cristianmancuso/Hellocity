@@ -16,13 +16,13 @@ function npcTag(n) {
 const _drawTags = draw;
 draw = function () {
   _drawTags();
+  const ctx = ovCtx();
   if (busy) return;
   const m = MAPS[S.map], fx = S.inCar ? S.carX : S.x, fy = S.inCar ? S.carY : S.y;
   let cx = fx * TS - (VW * TS) / 2, cy = fy * TS - (VH * TS) / 2;
   cx = m.w <= VW ? (m.w * TS - VW * TS) / 2 : Math.max(0, Math.min(cx, m.w * TS - VW * TS));
   cy = m.h <= VH ? (m.h * TS - VH * TS) / 2 : Math.max(0, Math.min(cy, m.h * TS - VH * TS));
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.font = "bold 5.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "800 5.5px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   npcsOn(S.map).forEach((n) => {
     const tag = npcTag(n); if (!tag) return;
     const d = Math.hypot(n.x + 0.5 - fx, n.y + 0.5 - fy), isNew = n.hasNew?.(S);
@@ -34,5 +34,5 @@ draw = function () {
     ctx.beginPath(); ctx.roundRect(X - w / 2, Y - 4.5, w, 9, 4.5); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1a1c2c"; ctx.fillText(tag, X, Y + 0.3);
   });
-  ctx.globalAlpha = 1; ctx.textBaseline = "alphabetic"; ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.textBaseline = "alphabetic";
 };
