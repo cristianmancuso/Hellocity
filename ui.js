@@ -61,3 +61,9 @@ function uiMarkWords(el) {
 }
 const _showNodeUI = showNode;
 showNode = function (id) { const r = _showNodeUI(id); uiMarkWords(document.querySelector("#dialog .d-say")); return r; };
+
+// 5) Sin Charlie: su chat libre respondía sin sentido
+(function noCharlie() {
+  const i = NPCS.findIndex((n) => n.id === "charlie"); if (i >= 0) NPCS.splice(i, 1);
+  Object.values(MEET).forEach((ids) => { const k = ids.indexOf("charlie"); if (k >= 0) ids.splice(k, 1); });
+})();
