@@ -67,3 +67,31 @@ showNode = function (id) { const r = _showNodeUI(id); uiMarkWords(document.query
   const i = NPCS.findIndex((n) => n.id === "charlie"); if (i >= 0) NPCS.splice(i, 1);
   Object.values(MEET).forEach((ids) => { const k = ids.indexOf("charlie"); if (k >= 0) ids.splice(k, 1); });
 })();
+
+// 6) Sin marcador fijo: la gente te dice adónde ir (la flecha 🧭 se puede prender desde el menú)
+const uiGuideOff = () => { if (!S.guideV2) { S.guide = false; S.guideV2 = true; } }; uiGuideOff(); setInterval(uiGuideOff, 1000);
+const UI_PLACE = { h1: ["my house", "tu casa"], h2: ["the pink house", "la casa rosa"], h3: ["the yellow house", "la casa amarilla"], apts: ["the apartments", "los departamentos"],
+  school: ["the school", "la escuela"], bank: ["the bank", "el banco"], library: ["the library", "la biblioteca"], coffee: ["the coffee shop", "la cafetería"],
+  super: ["the supermarket", "el súper"], diner: ["the diner", "el diner"], garage: ["the garage", "el taller"], cityhall: ["City Hall", "la municipalidad"] };
+function uiWhere(t) {
+  if (t.map !== "city") { const p = UI_PLACE[t.map]; const b = BUILDINGS.find((k) => k.id === t.map); return p || (b?.label ? [b.label.toLowerCase(), b.label.toLowerCase()] : ["that building", "ese edificio"]); }
+  let best = null, d = 1e9; BUILDINGS.forEach((b) => { const dd = Math.hypot(b.x + b.w / 2 - t.x, b.y + b.h / 2 - t.y); if (dd < d) { d = dd; best = b; } });
+  const p = best && (UI_PLACE[best.id] || (best.label && [best.label.toLowerCase(), best.label.toLowerCase()]));
+  return p ? ["near " + p[0], "cerca de " + p[1]] : ["outside, in the city", "afuera, en la ciudad"];
+}
+let uiLastHint = "";
+const _closeDialogUI = closeDialog;
+closeDialog = function () {
+  const npc = DLG?.npc; const r = _closeDialogUI();
+  setTimeout(() => {
+    if (busy || !S.tutDone || !npc) return;
+    const t = guideTarget(); if (!t) return;
+    const who = t.label, key = who + "@" + t.map + "|" + (S.hist ? Object.keys(S.hist).length : 0);
+    if (who === npc.name.replace(/ \(.*\)/, "") || key === uiLastHint) return; uiLastHint = key;
+    const [en, es] = uiWhere(t);
+    const line = `Now go talk to ${who}. ${who} is ${t.map !== "city" ? "in " : ""}${en}.`;
+    say(line, npc.voice);
+    toast(`<b>${npc.name.replace(/ \(.*\)/, "")}:</b> "${line}"<br><small>👉 Ahora andá a hablar con ${who}, ${t.map !== "city" ? "en" : ""} ${es}.</small>`.replace(" en cerca", " cerca"), 6000);
+  }, 300);
+  return r;
+};
