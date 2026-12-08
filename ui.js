@@ -95,3 +95,14 @@ closeDialog = function () {
   }, 300);
   return r;
 };
+
+// 7) Puertas más fáciles: si empujás hacia arriba contra el frente, al lado de la puerta, entrás igual
+const _updUI = update;
+update = function (dt) {
+  if (!busy && S.map === "city" && !S.inCar && held.has("up")) {
+    const tx = Math.floor(S.x), ty = Math.floor(S.y - 0.5);
+    const b = BUILDINGS.find((k) => k.door && ROOMS[k.id] && k.door[1] === ty && Math.abs(k.door[0] - tx) <= 1 && tx >= k.x && tx < k.x + k.w);
+    if (b && Math.floor(S.x) !== b.door[0] && S.y - ty < 1.25) { const g = MAPS[b.id].grid, ey = g.length - 1, ex = g[ey].indexOf("E"); goTo(b.id, ex + 0.5, ey - 0.4, "up"); return; }
+  }
+  return _updUI(dt);
+};
