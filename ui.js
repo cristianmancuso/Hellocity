@@ -104,7 +104,7 @@ closeDialog = function () {
     const [en, es] = uiWhere(t);
     const line = `Now go talk to ${who}. ${who} is ${t.map !== "city" ? "in " : ""}${en}.`;
     say(line, npc.voice);
-    toast(`<b>${npc.name.replace(/ \(.*\)/, "")}:</b> "${line}"<br><small>👉 Ahora andá a hablar con ${who}, ${t.map !== "city" ? "en" : ""} ${es}.</small>`.replace(" en cerca", " cerca").replace(/de el/g, "del"), 6000);
+    toast(`<b>${npc.name.replace(/ \(.*\)/, "")}:</b> "${line}"<br><small>👉 Ahora andá a hablar con ${who}, ${t.map !== "city" ? "en" : ""} ${es}.</small>`.replace(" en cerca", " cerca").replace(/\bde el\b/g, "del"), 6000);
   }, 300);
   return r;
 };
