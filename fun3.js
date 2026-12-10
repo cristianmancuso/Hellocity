@@ -334,22 +334,39 @@ problem("bus", (s) => (s.rides || 0) >= 2, "missed", {
 }, 2, "🚌 ¡Te arreglaste cuando perdiste el colectivo! +$2");
 
 // ---------- Nivel de inglés y exámenes ----------
-const CEFR = [["A1", 0], ["A2", 60], ["B1", 140], ["B2", 240]];
+// El nivel sale de exámenes reales, no de puntos: cada nivel pide sus lecciones y después un examen.
+const LEVELS = [
+  { id: "A1", name: "A1 · Principiante", lessons: ["l1", "l2", "l3", "l4", "l5"], can: "Saludar, presentarte, pedir y comprar, números y direcciones." },
+  { id: "A2", name: "A2 · Básico", lessons: ["l6", "l7", "l8", "l9", "l10"], extra: [["Diploma del alcalde", (s) => !!s.diploma]], can: "Contar lo que hiciste, planes, comparar, phrasal verbs y viajar." },
+  { id: "B1", name: "B1 · Intermedio", soon: true, can: "Experiencias (present perfect), opinar, condicionales, el teléfono." },
+  { id: "B2", name: "B2 · Intermedio alto", soon: true, can: "Debatir, noticias, pasiva, reported speech." },
+  { id: "C1", name: "C1 · Avanzado", soon: true, can: "Hablar con fluidez y matices, entender nativos, escribir textos." },
+];
+const CEFR = LEVELS.map((l) => [l.id, 0]); // compatibilidad
 function englishPoints() {
   const mastered = Object.values(S.review || {}).filter((r) => r.box >= 2).length;
   return Object.keys(S.lessons || {}).length * 12 + Object.keys(S.album || {}).length * 2 + Object.keys(S).filter((k) => k.startsWith("topic_") && S[k]).length * 6 + mastered * 3 + (S.texts || 0) * 2 + (S.mystSolved ? 10 : 0);
 }
-const cefr = () => [...CEFR].reverse().find(([, p]) => englishPoints() >= p)[0];
-const nextCefr = () => CEFR.find(([, p]) => englishPoints() < p);
+// tu nivel = el último examen aprobado (en orden)
+const cefr = () => { let lv = "Pre-A1"; for (const l of LEVELS) { if (S.cert?.[l.id]) lv = l.id; else break; } return lv; };
+const levelTarget = () => LEVELS.find((l) => !S.cert?.[l.id]);
+const nextCefr = () => { const t = levelTarget(); return t ? [t.id, 0] : null; };
+const levelReqs = (l) => (l.lessons || []).map((id) => [`Lección: ${LESSONS.find((x) => x.id === id)?.title || id}`, (s) => lessonDone(s, id)]).concat(l.extra || []);
+const levelReady = (l) => !l.soon && levelReqs(l).every(([, f]) => f(S));
 function openExam() {
-  const lvl = cefr();
-  if (S.cert?.[lvl]) return toast(`Ya tenés el certificado ${lvl}. ¡Seguí sumando para el siguiente nivel!`);
-  const bank = LESSONS.filter((l) => lessonDone(S, l.id)).flatMap((l) => l.quiz.map((q) => ({ q: q.q, a: q.options[0], wrong: q.options.slice(1), why: q.why, mode: "pick" })));
-  if (bank.length < 8) return toast("Necesitás aprobar más lecciones para rendir el examen.");
+  const l = levelTarget();
+  if (!l) return toast("¡Ya aprobaste todos los niveles disponibles! 🎉");
+  if (l.soon) return toast(`El nivel ${l.id} todavía se está construyendo. ¡Muy pronto!`);
+  if (!levelReady(l)) return toast(`Para rendir ${l.id} primero completá lo que falta en 📈 Mi inglés.`);
   closePanel?.();
-  runQuiz(`📝 EXAMEN DE NIVEL ${lvl}`, shuffle(bank).slice(0, 10), (ok, n) => {
-    if (ok >= 8) { S.cert = { ...(S.cert || {}), [lvl]: true }; S.money += 20; setTimeout(() => questDone(`📜 ¡Aprobaste el examen de nivel ${lvl}! +$20`), 300); celebrate(); return `<p class="big-note">📜 ¡Certificado de inglés <b>${lvl}</b>! +$20</p>`; }
-    return "<p>Necesitás 8 de 10 para aprobar. ¡Repasá tus errores y volvé a intentar!</p>";
+  const ls = LESSONS.filter((x) => l.lessons.includes(x.id));
+  const grammar = shuffle(ls.flatMap((x) => x.quiz.map((q) => ({ q: q.q, a: q.options[0], wrong: q.options.slice(1), why: q.why, mode: "pick" })))).slice(0, 8);
+  const exs = shuffle(ls.flatMap((x) => x.pages.flatMap((p) => p.ex || []))), esAll = exs.map((e) => e[1]);
+  const listen = exs.slice(0, 4).map(([en, es]) => ({ q: "🎧 Escuchá y elegí qué significa", listen: en, a: es, wrong: shuffle(esAll.filter((e) => e !== es)).slice(0, 2), mode: "pick" }));
+  runQuiz(`📝 EXAMEN DE NIVEL ${l.id}`, shuffle(grammar.concat(listen)), (ok, n) => {
+    const need = Math.ceil(n * 0.75);
+    if (ok >= need) { S.cert = { ...(S.cert || {}), [l.id]: true }; S.money += 20; save(); setTimeout(() => { hud(); questDone(`📜 ¡Aprobaste el examen de nivel ${l.id}! +$20`); }, 300); celebrate(); return `<p class="big-note">📜 ¡Certificado de inglés <b>${l.id}</b>! +$20</p>`; }
+    return `<p>Necesitás ${need} de ${n} para aprobar (gramática y escucha). ¡Repasá y volvé a intentar!</p>`;
   });
 }
 
@@ -367,17 +384,25 @@ function dailyTick() {
 }
 
 // ---------- Panel "Mi inglés" ----------
+function levelPanel() {
+  const t = levelTarget(); if (!t) return `<p class="small">¡Aprobaste todos los niveles disponibles!</p>`;
+  if (t.soon) return `<p class="small">Próximo: <b>${t.name}</b> — se está construyendo. ${t.can}</p>`;
+  const reqs = levelReqs(t), done = reqs.filter(([, f]) => f(S)).length;
+  return `<p class="small">Camino a <b>${t.name}</b>: ${t.can}</p>
+    <div class="xp"><span style="width:${(done / reqs.length) * 100}%"></span></div>
+    <ul class="lvl-reqs">${reqs.map(([txt, f]) => `<li>${f(S) ? "✅" : "⬜"} ${txt}</li>`).join("")}<li>${levelReady(t) ? "👉" : "🔒"} Examen ${t.id} (gramática + escucha, 75% para aprobar)</li></ul>
+    <p class="small">Camino completo: ${LEVELS.map((l) => (S.cert?.[l.id] ? `<b>${l.id} ✅</b>` : l.soon ? `${l.id} 🚧` : l.id)).join(" → ")}</p>`;
+}
 function openMyEnglish() {
   if (busy) return;
   dayCheck();
   const pts = englishPoints(), nx = nextCefr(), due = dueItems().length, errs = Object.entries(S.errs || {}).sort((a, b) => b[1] - a[1]);
   const book = errs.length ? errs.map(([id, n]) => { const c = ERR_CATS.find((x) => x.id === id); return `<div class="err"><b>${c.name}</b> · ${n} error${n > 1 ? "es" : ""}<div class="small">${c.tip}</div></div>`; }).join("") : "<p class='small'>Todavía no tenés errores anotados. 🎉</p>";
   quizBox(`<div class="l-head"><span>📈 MI INGLÉS</span><span>Nivel ${cefr()}</span></div>
-    <div class="me-grid"><div><h2>${cefr()}</h2><p class="small">${pts} puntos${nx ? ` · faltan ${nx[1] - pts} para ${nx[0]}` : " · ¡nivel máximo!"}</p>
-      <div class="xp"><span style="width:${nx ? Math.min(100, (pts / nx[1]) * 100) : 100}%"></span></div>
+    <div class="me-grid"><div><h2>${cefr()}</h2>${levelPanel()}
       <p>📜 Certificados: ${Object.keys(S.cert || {}).join(", ") || "ninguno todavía"}</p>
       <p>🔥 Racha: <b>${S.streak || 1}</b> día(s) · Hoy: ${Math.min(S.daily?.n || 0, 10)}/10 respuestas ${S.daily?.paid ? "✅" : ""}</p>
-      <button id="me-review">🔁 Repasar (${due} pendiente${due === 1 ? "" : "s"})</button> <button id="me-exam">📝 Examen ${cefr()}</button></div>
+      <button id="me-review">🔁 Repasar (${due} pendiente${due === 1 ? "" : "s"})</button> <button id="me-exam">📝 Examen ${levelTarget()?.id || ""}</button></div>
     <div><h2>📓 Cuaderno de errores</h2>${book}</div></div><button id="qz-exit" class="link">Cerrar</button>`);
   $("qz-exit").onclick = closeQuiz;
   $("me-review").onclick = () => { closeQuiz(); openReview(); };

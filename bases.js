@@ -124,3 +124,17 @@ openVocab = function (c, onPass) {
   _openVocabBases(tmp, () => { S.vocPart = S.vocPart || {}; S.vocPart[c.id] = done + 1; save(); setTimeout(() => { const cl = $("qz-close"); if (cl) { cl.textContent = "Siguientes palabras ▶"; cl.onclick = () => { closeQuiz(); setTimeout(() => openVocab(c, onPass), 50); }; } }, 0); });
   fixHead(done + 1);
 };
+
+// 🎧 Preguntas de escucha en los exámenes: suena la frase (sin mostrarla) y elegís qué significa
+const _showQBases = showQ;
+showQ = function () {
+  const r = _showQBases.apply(this, arguments);
+  const it = QZ?.items?.[QZ.i];
+  if (it?.listen) {
+    const h = document.querySelector("#quizbox h2");
+    if (h && !document.getElementById("qz-listen")) h.insertAdjacentHTML("afterend", `<button class="mini" id="qz-listen">🔊 Escuchar otra vez</button> <button class="mini" id="qz-slow">🐢 Más lento</button>`);
+    $("qz-listen").onclick = () => say(it.listen); $("qz-slow").onclick = () => say(it.listen, { rate: 0.65 });
+    setTimeout(() => say(it.listen), 200);
+  }
+  return r;
+};

@@ -793,3 +793,4 @@ body {
 .bases-es { display: block; font-size: 16px; color: #6b6577; }
 .bases-snd { display: block; font-size: 14px; color: #6d4cff; }
 #d-sos { background: #ffe9e9 !important; color: #b42318 !important; font-weight: 800; }
+.lvl-reqs { list-style: none; padding: 0; margin: 8px 0; font-size: 15px; line-height: 1.6; }
