@@ -99,12 +99,12 @@ closeDialog = function () {
   setTimeout(() => {
     if (busy || !S.tutDone || !npc) return;
     const t = guideTarget(); if (!t) return;
-    const who = t.label, key = who + "@" + t.map + "|" + (S.hist ? Object.keys(S.hist).length : 0);
+    const who = t.label.replace(/ \(.*\)$/, ""), key = who + "@" + t.map + "|" + (S.hist ? Object.keys(S.hist).length : 0);
     if (who === npc.name.replace(/ \(.*\)/, "") || key === uiLastHint) return; uiLastHint = key;
     const [en, es] = uiWhere(t);
     const line = `Now go talk to ${who}. ${who} is ${t.map !== "city" ? "in " : ""}${en}.`;
     say(line, npc.voice);
-    toast(`<b>${npc.name.replace(/ \(.*\)/, "")}:</b> "${line}"<br><small>👉 Ahora andá a hablar con ${who}, ${t.map !== "city" ? "en" : ""} ${es}.</small>`.replace(" en cerca", " cerca"), 6000);
+    toast(`<b>${npc.name.replace(/ \(.*\)/, "")}:</b> "${line}"<br><small>👉 Ahora andá a hablar con ${who}, ${t.map !== "city" ? "en" : ""} ${es}.</small>`.replace(" en cerca", " cerca").replace(/de el/g, "del"), 6000);
   }, 300);
   return r;
 };
