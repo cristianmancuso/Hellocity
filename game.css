@@ -781,3 +781,15 @@ body {
 .junior-sound-hint { display: block; font-size: 17px; color: #6d4cff; margin-top: 4px; }
 .junior-explain { font-size: 19px; line-height: 1.5; margin: 6px 0 12px; }
 #junior-learn-go { font-size: 20px; font-weight: 900; padding: 12px 22px; margin-left: 8px; }
+/* Campamento de bases */
+.bases h2 { font-size: 30px; margin: 8px 0 4px; }
+.bases-dots { display: flex; gap: 6px; margin: 8px 0 2px; }
+.bases-dots i { width: 26px; height: 8px; border-radius: 4px; background: #e4def0; }
+.bases-dots i.done { background: #2fa36b; } .bases-dots i.now { background: #6d4cff; }
+.bases-intro { font-size: 18px; line-height: 1.5; margin: 6px 0 12px; }
+.bases-list { display: grid; gap: 8px; margin-bottom: 14px; }
+.bases-row { display: flex; align-items: center; gap: 12px; background: #fff7e0; border: 2px solid #ffe2a3; border-radius: 14px; padding: 8px 14px; }
+.bases-row b { display: block; font-size: 22px; color: #2b2a33; }
+.bases-es { display: block; font-size: 16px; color: #6b6577; }
+.bases-snd { display: block; font-size: 14px; color: #6d4cff; }
+#d-sos { background: #ffe9e9 !important; color: #b42318 !important; font-weight: 800; }
