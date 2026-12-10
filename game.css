@@ -795,3 +795,4 @@ body {
 #d-sos { background: #ffe9e9 !important; color: #b42318 !important; font-weight: 800; }
 .lvl-reqs { list-style: none; padding: 0; margin: 8px 0; font-size: 15px; line-height: 1.6; }
 .b1-phone { color: #6d4cff; font-weight: 800; }
+.b2-tag { font-size: 11px; font-weight: 800; color: #fff; background: #2b2a33; border-radius: 99px; padding: 2px 8px; vertical-align: middle; }
