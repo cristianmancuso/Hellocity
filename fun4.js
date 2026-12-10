@@ -246,23 +246,73 @@ function weather() {
   return S.weather;
 }
 const DROPS = Array.from({ length: 140 }, (_, i) => [Math.random(), Math.random(), 0.5 + Math.random()]);
+let lampGlow;
+function drawStreetLights(darkness) {
+  if (!lampGlow) {
+    lampGlow = mk(128, 128);
+    const light = lampGlow.getContext("2d"), gradient = light.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, "rgba(255,224,157,.9)");
+    gradient.addColorStop(0.12, "rgba(255,197,104,.65)");
+    gradient.addColorStop(0.48, "rgba(255,165,74,.21)");
+    gradient.addColorStop(1, "rgba(255,165,74,0)");
+    light.fillStyle = gradient; light.fillRect(0, 0, 128, 128);
+  }
+  const { cx, cy } = cameraPosition();
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  ctx.globalAlpha = Math.min(1, darkness * 1.8);
+  for (const [x, y] of MAPS.city.lamps) {
+    const px = (x * TS - cx) * 2, py = ((y - 1.05) * TS - cy) * 2;
+    if (px < -60 || py < -60 || px > canvas.width + 60 || py > canvas.height + 60) continue;
+    ctx.drawImage(lampGlow, px - 58, py - 51, 116, 102);
+  }
+  ctx.restore();
+}
 const _draw4 = draw;
 draw = function () {
   _draw4();
-  const W = canvas.width, H = canvas.height, t = performance.now(), wx = weather();
+  const W = canvas.width, H = canvas.height, t = reducedMotion.matches ? 0 : performance.now(), wx = weather();
   if (S.map === "city") {
-    if (wx === "rainy") { ctx.strokeStyle = "rgba(180,200,255,.55)"; ctx.lineWidth = 1.5; ctx.beginPath(); DROPS.forEach(([a, b, s]) => { const x = (a * W + t * 0.15 * s) % W, y = (b * H + t * 0.9 * s) % H; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 12); }); ctx.stroke(); ctx.fillStyle = "rgba(40,50,80,.15)"; ctx.fillRect(0, 0, W, H); }
-    if (wx === "snowy") { ctx.fillStyle = "rgba(255,255,255,.85)"; DROPS.forEach(([a, b, s]) => { const x = (a * W + Math.sin(t / 900 + b * 9) * 20) % W, y = (b * H + t * 0.08 * s) % H; ctx.fillRect(x, y, 3, 3); }); }
-    if (wx === "cloudy") { ctx.fillStyle = "rgba(60,70,90,.12)"; ctx.fillRect(0, 0, W, H); }
-    if (wx === "windy") { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; DROPS.slice(0, 12).forEach(([a, b]) => { const x = (a * W + t * 0.6) % (W + 200) - 100, y = b * H; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 40, y - 8, x + 80, y); ctx.stroke(); }); }
-    const h = gameHour(), dark = h >= 21 || h < 5 ? 0.55 : h >= 19 ? (h - 19) * 0.27 : h < 7 ? (7 - h) * 0.27 : 0;
-    if (dark > 0) { ctx.fillStyle = `rgba(10,15,50,${dark})`; ctx.fillRect(0, 0, W, H); const g = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, 170); g.addColorStop(0, `rgba(255,220,150,${dark * 0.5})`); g.addColorStop(1, "rgba(255,220,150,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    const h = gameHour(), dark = 0.51 * Math.min(1, Math.max(0, (h - 18.5) / 2.5, (7.5 - h) / 2.5));
+    if (dark > 0) {
+      ctx.fillStyle = `rgba(19,32,76,${dark})`; ctx.fillRect(0, 0, W, H);
+      drawStreetLights(dark);
+    }
+    if (wx === "cloudy" || wx === "rainy") { ctx.fillStyle = "rgba(52,75,93,.12)"; ctx.fillRect(0, 0, W, H); }
+    if (wx === "rainy") {
+      ctx.strokeStyle = "rgba(218,235,245,.43)"; ctx.lineWidth = 1.3; ctx.beginPath();
+      DROPS.forEach(([a, b, speed]) => {
+        const x = W - (a * W + t * 0.13 * speed) % W, y = (b * H + t * 0.7 * speed) % H;
+        ctx.moveTo(x, y); ctx.lineTo(x - 4 * speed, y + 14 * speed);
+      });
+      ctx.stroke();
+    }
+    if (wx === "snowy") {
+      ctx.fillStyle = "rgba(248,251,255,.75)"; ctx.beginPath();
+      DROPS.forEach(([a, b, speed]) => {
+        const x = (a * W + Math.sin(t / 950 + b * 9) * 18 + W) % W, y = (b * H + t * 0.07 * speed) % H;
+        ctx.moveTo(x + speed * 1.3, y); ctx.arc(x, y, speed * 1.3, 0, Math.PI * 2);
+      });
+      ctx.fill();
+    }
+    if (wx === "windy") {
+      ctx.strokeStyle = "rgba(239,250,250,.29)"; ctx.lineWidth = 1.6; ctx.beginPath();
+      DROPS.slice(0, 12).forEach(([a, b, speed]) => {
+        const x = (a * W + t * 0.38 * speed) % (W + 160) - 80, y = b * H;
+        ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 26, y - 7, x + 58 * speed, y - 2);
+      });
+      ctx.stroke();
+    }
   }
-  if (S.map === "h1" && S.pet) { ctx.setTransform(2, 0, 0, 2, 0, 0); dogDraw(Math.floor(performance.now() / 400) % 2, Math.round(PET_POS[0] * TS - camX4()), Math.round(PET_POS[1] * TS - camY4())); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+  if (S.map === "h1" && S.pet) {
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    dogDraw(0, (PET_POS[0] + 0.5) * TS - camX4(), (PET_POS[1] + 0.6) * TS - camY4());
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
 };
 // cámara (misma cuenta que draw) para dibujar la mascota adentro de la casa
-function camX4() { const m = MAPS[S.map]; return Math.round(m.w <= VW ? (m.w * TS - VW * TS) / 2 : Math.max(0, Math.min(S.x * TS - (VW * TS) / 2, m.w * TS - VW * TS))); }
-function camY4() { const m = MAPS[S.map]; return Math.round(m.h <= VH ? (m.h * TS - VH * TS) / 2 : Math.max(0, Math.min(S.y * TS - (VH * TS) / 2, m.h * TS - VH * TS))); }
+function camX4() { return cameraPosition().cx; }
+function camY4() { return cameraPosition().cy; }
 npc4({ id: "wendy", map: "city", x: 39, y: 25, name: "Weather Wendy", look: XL("sunhat"), voice: { pitch: 1.25, rate: 1.05 }, hasNew: (s) => !s.wQuiz,
   start: () => "fc", get nodes() {
     const w = WEATHERS[weather()], want = { sunny: "sunglasses", cloudy: "a jacket", rainy: "an umbrella", snowy: "a warm coat", windy: "a hat that stays on" }[weather()];
@@ -340,18 +390,40 @@ openMyEnglish = function () {
 };
 
 // ---------- 12. Varias partidas guardadas ----------
-const SLOT_KEY = "hc-slot", slotKey = (k) => (k === 1 ? SAVE_KEY : `${SAVE_KEY}-slot${k}`);
-const curSlot = () => +(localStorage.getItem(SLOT_KEY) || 1);
+const SLOT_KEY = "hc-slot", slotKey = (k) => `${SAVE_KEY}-slot${k}`;
+const curSlot = () => {
+  try { const k = Number(localStorage.getItem(SLOT_KEY)); return [2, 3].includes(k) ? k : 1; }
+  catch { return 1; }
+};
 function switchSlot(k) {
   const cur = curSlot(); if (k === cur) return;
-  save(); localStorage.setItem(`${SAVE_KEY}-slot${cur}`, localStorage.getItem(SAVE_KEY) || "");
-  const next = localStorage.getItem(`${SAVE_KEY}-slot${k}`); if (next) localStorage.setItem(SAVE_KEY, next); else localStorage.removeItem(SAVE_KEY);
-  localStorage.setItem(SLOT_KEY, k); S.started = false; location.reload();
+  try {
+    const next = localStorage.getItem(slotKey(k));
+    const current = localStorage.getItem(SAVE_KEY);
+    if (current) localStorage.setItem(slotKey(cur), current);
+    else localStorage.removeItem(slotKey(cur));
+    localStorage.setItem(SLOT_KEY, k);
+    try {
+      if (next) localStorage.setItem(SAVE_KEY, next);
+      else localStorage.removeItem(SAVE_KEY);
+    } catch (error) {
+      localStorage.setItem(SLOT_KEY, cur);
+      throw error;
+    }
+    S.started = false;
+    location.reload();
+  } catch { alert("El navegador no permitió cambiar de partida."); }
 }
-function slotLabel(k) { const raw = k === curSlot() ? localStorage.getItem(SAVE_KEY) : localStorage.getItem(`${SAVE_KEY}-slot${k}`); try { const d = JSON.parse(raw || "null"); return d && d.started ? `Nivel ${d.level || 1} · $${d.money ?? 0}${d.diploma ? " 🎓" : ""}` : "vacía"; } catch { return "vacía"; } }
+function slotLabel(k) {
+  try {
+    const d = JSON.parse(localStorage.getItem(k === curSlot() ? SAVE_KEY : slotKey(k)));
+    if (d?.started) return `Nivel ${d.level || 1}`;
+    return d?.pname ? "En preparación" : "Vacía";
+  } catch { return "Vacía"; }
+}
 (function slotUI() {
   const p = $("play"); if (!p) return;
-  p.insertAdjacentHTML("beforebegin", `<p class="slots">💾 Partida: ${[1, 2, 3].map((k) => `<button class="slot ${k === curSlot() ? "on" : ""}" data-k="${k}">${k}<small>${slotLabel(k)}</small></button>`).join(" ")}</p>`);
+  p.parentElement.insertAdjacentHTML("afterend", `<details class="adult-slots"><summary>Partidas de adultos</summary><div class="slots" role="group" aria-label="Partidas guardadas">${[1, 2, 3].map((k) => `<button class="slot ${k === curSlot() ? "on" : ""}" data-k="${k}" aria-pressed="${k === curSlot()}">Partida ${k}<small>${slotLabel(k)}</small></button>`).join("")}</div></details>`);
   document.querySelectorAll(".slot").forEach((b) => (b.onclick = () => switchSlot(+b.dataset.k)));
 })();
 
@@ -359,11 +431,11 @@ function slotLabel(k) { const raw = k === curSlot() ? localStorage.getItem(SAVE_
 const _hud4 = hud;
 hud = function () {
   _hud4();
-  let c = $("clock4"); if (!c) { c = document.createElement("span"); c.id = "clock4"; c.className = "clock4"; document.querySelector(".hud-right")?.prepend(c); }
+  let c = $("clock4"); if (!c) { c = document.createElement("span"); c.id = "clock4"; c.className = "clock4"; document.querySelector(".hud-left")?.append(c); }
   c.textContent = `${isNight() ? "🌙" : "🕐"} ${clockText()} ${WEATHERS[weather()][0]}`;
 };
 setInterval(() => { if (S.started && !busy) hud(); }, 5000);
-addEventListener("keydown", (e) => { if (busy || !S.started) return; if (e.code === "KeyG") openDictation(); });
+addEventListener("keydown", (e) => { if (busy || !S.started || juniorMode()) return; if (e.code === "KeyG") openDictation(); });
 
 // ---------- El diploma pide las 10 lecciones ----------
 {
@@ -485,7 +557,7 @@ draw = function () {
     // solo la parte de la mesa (sin la silla), así se ve la profe sentada detrás
     ctx.drawImage(AULA, 812, 735, 460, 936 - 735, x - ox, y + top - oy, w, h - top);
     // si el jugador está delante del escritorio, lo volvemos a dibujar encima
-    if (!S.inCar && S.y >= 3.9 && S.y < 5.2 && Math.abs(S.x - 6.5) < 2.4) drawChar(charSpr(playerLook()), S.dir, moving ? 1 + (Math.floor(walkT / 140) % 2) : 0, Math.round(S.x * TS - 6 - ox), Math.round(S.y * TS - 15 - oy));
+    if (!S.inCar && S.y >= 3.9 && S.y < 5.2 && Math.abs(S.x - 6.5) < 2.4) drawPlayer(ox, oy);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
   // se puede hablar con ella desde adelante del escritorio
@@ -515,22 +587,18 @@ addEventListener("load", iconizeHud);
 
 // ---------- Tutorial guiado ----------
 const TUT = [
-  { sel: null, t: "👋 ¡Bienvenido a Hello City!", d: "Vas a vivir en una ciudad de Estados Unidos donde todos hablan inglés. Aprendés hablando con la gente, haciendo lecciones y ayudando a los vecinos. Te muestro cómo funciona en 1 minuto." },
-  { sel: "#screen", t: "🚶 Caminar", d: "Usá las <b>flechas</b> o <b>W A S D</b> para caminar. Entrás a los edificios caminando hasta su puerta." },
-  { sel: "#screen", t: "💬 Hablar con la gente", d: "Acercate a alguien y apretá <b>ESPACIO</b>. Elegí tu respuesta con <b>1, 2 o 3</b> (o con el mouse). Si respondés algo sin sentido… ¡pasan cosas graciosas! Las personas con <b>!</b> arriba tienen algo nuevo para vos." },
-  { sel: ".hud-left", t: "💰 Plata y nivel", d: "Arriba a la izquierda ves tu <b>plata</b> (para comprar, viajar y pagar cosas) y tu <b>nivel</b>. Cada respuesta correcta te da experiencia. 🔥 es tu racha de respuestas seguidas bien." },
-  { sel: "#goal", t: "🎯 Tu misión", d: "Acá siempre está <b>lo que tenés que hacer ahora</b>. Si no sabés qué hacer, mirá esta línea." },
-  { sel: "#btn-quests", t: "📋 Misiones (Q)", d: "Tu historia, capítulo por capítulo: casa, compras, banco, trabajo, hospital, bar, taller y municipalidad. Cada capítulo abre un lugar nuevo." },
-  { sel: "#btn-dict", t: "📖 Frases (F)", d: "Todas las frases en inglés que ya usaste, con su traducción. Es tu diccionario personal." },
-  { sel: "#btn-medals", t: "🏅 Logros (L)", d: "Tus medallas y logros." },
-  { sel: "#btn-eng", t: "📈 Mi inglés (I)", d: "Tu nivel de inglés real (A1, A2, B1…), tu <b>cuaderno de errores</b>, el <b>repaso</b> de lo que te costó, exámenes, dictado, verbos y tu informe semanal." },
-  { sel: "#btn-phone", t: "📱 Teléfono (P)", d: "Tus amigos te mandan mensajes en inglés. Cuando aparece un número rojo, tenés mensajes para contestar." },
-  { sel: "#btn-listen", t: "👂 Modo escucha", d: "Para entrenar el oído: el texto aparece borroso y tenés que entender lo que dicen. Da XP extra." },
-  { sel: "#btn-voice", t: "🔊 Voces", d: "Elegí cómo suenan los personajes. Las mejores voces son las de <b>Microsoft Edge</b>." },
-  { sel: "#btn-album", t: "📒 Álbum (B)", d: "Las palabras nuevas se pegan en tu álbum. ¡Completá páginas para ganar premios!" },
-  { sel: "#btn-subs", t: "💬 Subtítulos (T)", d: "Con subtítulos ves la traducción en español. Sin subtítulos es más difícil, pero ganás <b>x1.5 XP</b>." },
-  { sel: ".clock4", t: "🕐 Hora y clima", d: "En la ciudad pasa el tiempo: de noche abren otros lugares (¡el cine!) y el clima cambia cada día." },
-  { sel: null, t: "🎓 ¡A jugar!", d: "Empezá hablando con la profesora <b>Ms. Johnson</b>, que te va a dar tu primera lección. Si te olvidás de algo, tocá <b>❓</b> arriba para ver este tutorial otra vez. ¡Mucha suerte!" },
+  { sel: "#screen", t: "Movete por la ciudad", d: "En celular, arrastrá el <b>joystick</b> y soltalo para frenar. Con teclado, usá las <b>flechas</b> o <b>WASD</b>. Para entrar, caminá hasta la puerta." },
+  { sel: "#screen", t: "Hablá en inglés", d: "Acercate a alguien y apretá <b>Espacio</b> o tocá el botón para hablar. Elegí una respuesta o usá <b>1, 2 o 3</b>. Tocá <b>🔊</b> para escuchar." },
+  { sel: "#goal", t: "Seguí tu misión", d: "Arriba aparece el próximo objetivo. La flecha del mapa te orienta. Podés cambiarla desde el menú <b>Más</b>." },
+  { sel: "#btn-dict", t: "Volvé a tus frases", d: "El <b>Cuaderno</b> guarda las frases con traducción. Usá <b>Repasar</b> para practicar y <b>Mi inglés</b> para ver tu progreso." },
+  { sel: null, t: "Tu primera conversación", d: "La profesora <b>Ms. Johnson</b> te espera en la escuela. Podés volver a ver estos controles desde <b>Ayuda</b>." },
+];
+const JUNIOR_TUT = [
+  "Mové el <b>joystick</b> o usá las <b>flechas</b>. Acercate a una puerta para entrar.",
+  "Acercate a alguien y tocá <b>Hablar</b> o apretá <b>Espacio</b>. Tocá <b>🔊</b> para escuchar la frase.",
+  "Seguí los puntitos del mapa. Arriba te contamos a quién buscar.",
+  "Tus frases quedan en <b>Cuaderno</b>. Tocá <b>Repasar</b> cuando quieras practicarlas.",
+  "¡Saludá a <b>Ms. Johnson</b>! Empezá con <b>Hi!</b>, que quiere decir <b>¡Hola!</b>.",
 ];
 let TI = -1, TUT_END = null;
 function tutEls() {
@@ -544,26 +612,28 @@ function showTut() {
   if (st.sel && !el) { TI++; return TI < TUT.length ? showTut() : endTutorial(); }
   if (el) { const r = el.getBoundingClientRect(), p = 6; Object.assign(hole.style, { display: "block", left: r.left - p + "px", top: r.top - p + "px", width: r.width + p * 2 + "px", height: r.height + p * 2 + "px" }); }
   else Object.assign(hole.style, { display: "block", left: innerWidth / 2 + "px", top: innerHeight / 2 + "px", width: "0px", height: "0px" });
-  card.innerHTML = `<div class="tut-step">${TI + 1} / ${TUT.length}</div><h3>${st.t}</h3><p>${st.d}</p>
+  card.innerHTML = `<div class="tut-step">${TI + 1} / ${TUT.length}</div><h3>${st.t}</h3><p>${juniorMode() ? JUNIOR_TUT[TI] : st.d}</p>
     <div class="tut-nav"><button id="tut-skip" class="link">Saltar tutorial</button><span>${TI ? `<button id="tut-prev" class="tut-sec">◀</button>` : ""}<button id="tut-next">${TI === TUT.length - 1 ? "¡Empezar!" : "Siguiente ▶"}</button></span></div>`;
-  // ubicar la tarjeta: debajo del elemento, o centrada
-  const cw = 380; card.style.width = cw + "px";
-  if (el && st.sel !== "#screen") { const r = el.getBoundingClientRect(); card.style.left = Math.max(12, Math.min(innerWidth - cw - 12, r.left + r.width / 2 - cw / 2)) + "px"; card.style.top = r.bottom + 16 + "px"; card.style.transform = "none"; }
-  else { card.style.left = "50%"; card.style.top = "50%"; card.style.transform = "translate(-50%,-50%)"; }
+  const width = Math.min(380, innerWidth - 24);
+  card.style.width = width + "px";
+  const anchor = el?.getBoundingClientRect();
+  if (anchor && st.sel !== "#screen" && anchor.bottom + 16 + card.offsetHeight <= innerHeight - 12) {
+    card.style.left = Math.max(12, Math.min(innerWidth - width - 12, anchor.left + (anchor.width - width) / 2)) + "px";
+    card.style.top = anchor.bottom + 16 + "px";
+    card.style.transform = "none";
+  } else {
+    card.style.left = "50%"; card.style.top = "50%"; card.style.transform = "translate(-50%,-50%)";
+  }
   $("tut-next").onclick = () => { TI++; TI < TUT.length ? showTut() : endTutorial(); };
   $("tut-skip").onclick = endTutorial; if ($("tut-prev")) $("tut-prev").onclick = () => { TI--; showTut(); };
   $("tut-next").focus();
 }
 addEventListener("keydown", (e) => {
-  if (busy !== "tut") return; e.stopImmediatePropagation(); e.preventDefault();
+  if (busy !== "tut" || e.key === "Tab" || (["Enter", "Space"].includes(e.code) && e.target.closest?.("button"))) return;
+  e.stopImmediatePropagation(); e.preventDefault();
   if (["Enter", "Space", "ArrowRight"].includes(e.code)) $("tut-next")?.click();
   if (e.code === "ArrowLeft") $("tut-prev")?.click();
   if (e.code === "Escape") endTutorial();
 }, true);
 addEventListener("resize", () => { if (TI >= 0) showTut(); });
-// primera vez: el tutorial va antes de hablar con la profesora
-$("play").onclick = () => {
-  if (S.tutDone) return startGame();
-  $("intro").classList.add("hidden"); hud(); setTimeout(() => startTutorial(startGame), 300);
-};
 addHudButton("btn-help", "❓", "Tutorial", () => startTutorial());

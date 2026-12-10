@@ -126,9 +126,10 @@ function sitSpot(bid, taken) {
     const t = tileAt("city", x + 0.5, y + 0.5);
     if (!t || SOLID_CITY.includes(t) || ROADISH.includes(t) || t === "D" || taken.some(([a, c]) => Math.abs(a - x) < 2 && Math.abs(c - y) < 2)) continue;
     if (solid("city", x + 0.5, y + 0.7)) continue;
+    if (MAPS.city.trees.some(([tx, ty]) => cityTreeCovers(tx, ty, { x, y }))) continue;
     return [x, y];
   }
-  return [dx + 2, dy + 2];
+  return null;
 }
 
 // ---------- situaciones de hoy ----------
@@ -158,7 +159,8 @@ function sitBuild() {
   sitToday().forEach((s, k) => {
     if (s.done) return;
     const tpl = SIT_TPL.find((t) => t.id === s.id); if (!tpl) return;
-    const r = rngOf(s.seed), rounds = tpl.make(r), name = `${tpl.who} ${pickR(r, SX_NAMES)}`, face = pickR(r, SIT_FACES), [x, y] = sitSpot(tpl.place, taken);
+    const spot = sitSpot(tpl.place, taken); if (!spot) return;
+    const [x, y] = spot, r = rngOf(s.seed), rounds = tpl.make(r), name = `${tpl.who} ${pickR(r, SX_NAMES)}`, face = pickR(r, SIT_FACES);
     taken.push([x, y]);
     const tier = sitTier(), nodes = {};
     nodes.intro = { say: tier >= 2 ? "Hey! Got a sec?" : "Hi! Do you have a minute?", es: "¡Hola! ¿Tenés un minuto?", options: [ok("Sure!", "¡Claro!", "r0"), ok("Not now, sorry.", "Ahora no, perdón.")] };
@@ -195,14 +197,23 @@ showNode = function (id) {
     const w = document.createElement("div"); w.className = "sit-write";
     w.innerHTML = `<p class="small">✍️ Respondé vos en inglés:</p><input id="sit-in" autocomplete="off" spellcheck="false" placeholder="Escribí tu respuesta y apretá Enter"><button id="sit-ok">Responder</button> <button class="mini" id="sit-show">💡 Ver opciones</button><div id="sit-msg" class="small"></div>`;
     opts.after(w);
-    const inp = $("sit-in"), goodIdx = DLG.opts.findIndex((o) => o.ok), g = node.sitGood;
+    const inp = $("sit-in"), dialog = DLG, goodIdx = DLG.opts.findIndex((o) => o.ok), g = node.sitGood;
     const check = () => {
-      const t = inp.value.trim(); if (!t) return;
+      const t = inp.value.trim(); if (!t || inp.disabled) return;
       const sc = Math.max(similarity(t, g[0]), ...g.slice(2).map((a) => similarity(t, a)));
-      if (sc >= 0.5) { $("sit-msg").innerHTML = `✅ ¡Bien! Una forma natural de decirlo: <b>${g[0]}</b>`; setTimeout(() => choose(goodIdx), 900); }
+      if (sc >= 0.5) {
+        $("sit-msg").innerHTML = `✅ ¡Bien! Una forma natural de decirlo: <b>${g[0]}</b>`;
+        inp.disabled = true;
+        $("sit-ok").disabled = true;
+        setTimeout(() => { if (DLG === dialog && DLG.node === node && w.isConnected) choose(goodIdx); }, 900);
+      }
       else $("sit-msg").innerHTML = `🙂 Casi. Pista: empieza con <b>“${g[0].split(" ").slice(0, 2).join(" ")}…”</b> Probá de nuevo o tocá 💡.`;
     };
-    $("sit-ok").onclick = check; inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") check(); };
+    $("sit-ok").onclick = check; inp.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") closeDialog();
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); check(); }
+    };
     $("sit-show").onclick = () => { opts.style.display = ""; w.remove(); };
     setTimeout(() => inp.focus(), 50);
   }

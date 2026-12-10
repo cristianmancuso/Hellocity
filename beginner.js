@@ -29,8 +29,8 @@ adaptNode = function (node) {
 const _showNodeB = showNode;
 showNode = function (id) {
   const r = _showNodeB(id), box = $("dialog");
-  box.classList.toggle("hide-opt-es", modeNow() === "cero");
-  if (modeNow() === "cero" && !box.querySelector("#d-help")) {
+  box.classList.toggle("hide-opt-es", modeNow() === "cero" && !juniorMode());
+  if (modeNow() === "cero" && !juniorMode() && !box.querySelector("#d-help")) {
     const b = document.createElement("button"); b.className = "mini"; b.id = "d-help"; b.textContent = "💡 Ver traducción";
     b.onclick = () => box.classList.remove("hide-opt-es");
     box.querySelector(".d-foot")?.prepend(b);
@@ -61,14 +61,6 @@ finishQ = function () { if (QZ.solved) { QZ.ok = QZ.solved.size; QZ.items = QZ.i
 // Primeros pasos: solo la bienvenida y las palabras mágicas (presentarte lo ves en la lección 1)
 FIRST[0].html = FIRST[0].html.replace("No sabés nada de inglés?", "¿No sabés nada de inglés?");
 FIRST.splice(2);
-// tutorial de la primera vez: 5 pasos esenciales (el completo sigue en ❓)
-const TUT_FULL = [...TUT];
-const _startTutB = startTutorial;
-startTutorial = function (onEnd) {
-  TUT.splice(0, TUT.length, ...(onEnd ? TUT_FULL.filter((s, k) => [0, 1, 2, 4, TUT_FULL.length - 1].includes(k)) : TUT_FULL));
-  return _startTutB(onEnd);
-};
-
 // ---------- 4. El teléfono suena solo con gente que ya conociste ----------
 phoneTick = function () {
   if (!S.started || !lessonDone(S, "l1") || busy || chNow() < 2) return;
@@ -151,6 +143,10 @@ choose = function (i) {
   const r = _chooseSoft(i);
   if (o && !o.ok && DLG) {
     const box = $("d-react"), m = modeNow();
+    if (juniorMode() && good) {
+      box.innerHTML = `<div class="why">💡 Probá “<b>${good.en}</b>”. Quiere decir “${good.es}”.</div>`;
+      return r;
+    }
     const hint = !good ? "¡Probá con otra! 🙂"
       : m === "cero" ? `💡 Probá con <b>“${good.en}”</b> <i>(${good.es})</i>.`
       : m === "poco" ? `💡 Pista: buscá la que quiere decir <i>“${good.es}”</i>.`
@@ -260,7 +256,7 @@ chatReply = function (t) {
 const _chooseBien = choose;
 choose = function (i) {
   const o = DLG?.opts?.[i], r = _chooseBien(i);
-  if (o && !o.ok && DLG && modeNow() === "bien") {
+  if (o && !o.ok && DLG && modeNow() === "bien" && !juniorMode()) {
     $("d-react").innerHTML = `<div class="soft-who">💬 ${DLG.npc.name.replace(/ \(.*\)/, "")}: ${o.reaction || "Hmm… I don't understand. 🤔"}</div>
       <div class="why">No worries! 🙂 <b>“${o.en}”</b> doesn't really answer the question. Read it again and try another one!</div>`;
   }

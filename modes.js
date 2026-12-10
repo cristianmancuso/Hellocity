@@ -77,7 +77,7 @@ function adaptNode(node) {
   const key = node._orig.say, re = SIMPLE_RE.map(([r, f]) => { const m = key.match(r); return m && f(m); }).find(Boolean), s = SIMPLE[key] || re || (node === DLG?.npc?.nodes?.__meet && SHORT_INTRO[DLG.npc.id] && [...SHORT_INTRO[DLG.npc.id]]);
   const good = node.options?.find((o) => o.ok);
   if (good && !good._orig) good._orig = { en: good.en, es: good.es };
-  if (modeNow() === "cero" && s) {
+  if ((modeNow() === "cero" || juniorMode()) && s) {
     node.say = s[0]; node.es = s[1];
     if (good && s[2]) { good.en = s[2]; good.es = s[3]; }
   } else {
@@ -91,6 +91,10 @@ showNode = function (id) {
   const r = _showNodeModes(id);
   // ---------- 2. qué español se ve en cada modo ----------
   const mode = modeNow(), box = $("dialog");
+  if (juniorMode()) {
+    box.querySelectorAll(".es").forEach((el) => el.classList.remove("blur"));
+    return r;
+  }
   const tap = (e) => { e.classList.add("blur"); e.title = "Tocá para ver la traducción"; e.onclick = (ev) => { ev.stopPropagation(); e.classList.remove("blur"); }; };
   // en modo cero, abajo de todo: cómo se dice normalmente
   const nd = DLG?.node, good = nd?.options?.find((o) => o.ok);
@@ -99,7 +103,7 @@ showNode = function (id) {
     const ans = good?._orig && good._orig.en !== good.en ? ` → “${good._orig.en}”` : "";
     d.innerHTML = `<button class="mini" title="Escuchar">🔊</button> <span><b>Normalmente se dice:</b> “${nd._orig.say}”${ans}</span>`;
     d.querySelector("button").onclick = () => say(nd._orig.say + (ans ? " … " + good._orig.en : ""), { rate: 0.85 });
-    box.querySelector(".d-foot")?.before(d);
+    box.querySelector(".d-content")?.append(d);
   }
   if (mode === "poco") box.querySelectorAll(".es").forEach(tap);
   if (mode === "bien") box.querySelectorAll(".es").forEach((e) => e.remove());

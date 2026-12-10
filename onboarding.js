@@ -1,20 +1,23 @@
 // =============== Al empezar: tu nivel de inglés, "Primeros pasos" para quien arranca de cero, 🔊 en cada respuesta y cuaderno automático ===============
 
-// ---------- 1. ¿Cuánto inglés sabés? ----------
+// ---------- Perfil y nivel ----------
 const ENG_LEVELS = [
   { id: "cero", icon: "🌱", t: "Nada o casi nada", d: "Empezamos de cero, con una introducción y todo traducido." },
   { id: "poco", icon: "🌿", t: "Un poco", d: "Sé algunas palabras y frases básicas." },
   { id: "bien", icon: "🌳", t: "Bastante", d: "Me defiendo. Quiero practicar sin traducción (ganás x1.5 XP)." },
 ];
 function askLevel(then) {
+  const juniorDescriptions = ["Empezá con saludos fáciles.", "Practicá las frases que ya conocés.", "Explorá la ciudad y probá conversaciones más largas."];
   quizBox(`<div class="center lvl-ask"><div class="name-emoji">🗣️</div><h2>¿Cuánto inglés sabés?</h2><p class="small">Así adaptamos el juego para vos. Lo podés cambiar después.</p>
-    <div class="lvl-opts">${ENG_LEVELS.map((l, k) => `<button class="lvl-opt" data-k="${k}"><span class="lvl-i">${l.icon}</span><b>${l.t}</b><span class="small">${l.d}</span></button>`).join("")}</div></div>`);
+    <div class="lvl-opts">${ENG_LEVELS.map((l, k) => `<button class="lvl-opt" data-k="${k}"><span class="lvl-i">${l.icon}</span><b>${l.t}</b><span class="small">${juniorMode() ? juniorDescriptions[k] : l.d}</span></button>`).join("")}</div></div>`);
   $("quizbox").querySelectorAll(".lvl-opt").forEach((b) => (b.onclick = () => {
     const l = ENG_LEVELS[+b.dataset.k]; S.eng = l.id;
-    S.subs = l.id !== "bien"; save(); hud();
-    closeQuiz();
-    if (l.id === "cero") setTimeout(() => firstSteps(then), 150); else then?.();
+    S.subs = juniorMode() || l.id !== "bien"; save(); hud();
+    _closeQuizOnb();
+    if (l.id === "cero") firstSteps(then);
+    else then?.();
   }));
+  $("quizbox").querySelector(".lvl-opt").focus();
 }
 
 // ---------- 2. Primeros pasos (para quien no sabe nada) ----------
@@ -36,7 +39,7 @@ function firstSteps(then) {
   const all = FIRST.flatMap((c) => c.words || []);
   const show = () => {
     const c = FIRST[i];
-    const body = c.words ? `<div class="voc-list">${c.words.map(([en, es], k) => `<div class="voc-row"><button class="mini fs-say" data-k="${k}">🔊</button><b>${en}</b><span>${es}</span></div>`).join("")}</div>` : c.html;
+    const body = c.words ? `<div class="voc-list">${c.words.map(([en, es], k) => `<div class="voc-row"><button class="mini fs-say" data-k="${k}">🔊</button><b>${en}</b><span>${es}</span></div>`).join("")}</div>` : (juniorMode() && i === 0 ? "<p>¡Hola! Cuando veas 🔊, tocá para escuchar. Después elegí qué dirías vos.</p><p>Si te trabás, podés volver a escuchar.</p>" : c.html);
     quizBox(`<div class="fs"><div class="l-head"><span>🌱 Primeros pasos</span><span>${i + 1}/${FIRST.length}</span></div><h2>${c.title}</h2>${body}
       <div class="fs-nav">${i ? `<button class="mini" id="fs-prev">◀</button>` : ""}<button id="fs-next">${i < FIRST.length - 1 ? "Siguiente ▶" : "Practicar ▶"}</button></div></div>`);
     $("quizbox").querySelectorAll(".fs-say").forEach((b) => (b.onclick = () => say(c.words[+b.dataset.k][0].replace(/ \/.*/, ""), { rate: 0.8 })));
@@ -54,36 +57,45 @@ function firstSteps(then) {
 }
 // cuando se cierra la práctica de Primeros pasos, seguimos con el juego
 let QZ_AFTER = null;
+let onboardingActive = false;
 const _closeQuizOnb = closeQuiz;
-closeQuiz = function () { _closeQuizOnb(); const f = QZ_AFTER; QZ_AFTER = null; f && setTimeout(f, 150); };
+closeQuiz = function () {
+  _closeQuizOnb();
+  const next = QZ_AFTER; QZ_AFTER = null;
+  if (next) next();
+  else if (onboardingActive) {
+    onboardingActive = false;
+    showTitle(true);
+    $("play").focus();
+  }
+};
 
 // voz un poco más lenta para quien arranca de cero
 const _sayOnb = say;
 say = function (text, voice = {}, ...rest) { if (S.eng === "cero" && voice && typeof voice === "object" && voice.rate == null) voice = { ...voice, rate: 0.85 }; else if (S.eng === "cero" && voice?.rate) voice = { ...voice, rate: voice.rate * 0.9 }; return _sayOnb(text, voice, ...rest); };
 
-// primera vez: nombre → nivel → (primeros pasos) → tutorial → profesora
+// Inicio del modo adulto: nombre, nivel y tutorial.
+const onboardingTutorial = () => { onboardingActive = false; startTutorial(startGame); };
 $("play").onclick = () => {
+  S.learningStyle = "standard";
   if (S.tutDone) return startGame();
-  $("intro").classList.add("hidden"); hud();
-  const tut = () => setTimeout(() => startTutorial(startGame), 200);
-  const lvl = () => (S.eng ? tut() : askLevel(tut));
+  onboardingActive = true;
+  showTitle(false); hud();
+  const lvl = () => {
+    if (!S.eng) return askLevel(onboardingTutorial);
+    if (S.eng === "cero" && !S.firstSteps) return firstSteps(onboardingTutorial);
+    onboardingTutorial();
+  };
   S.pname ? lvl() : askName(lvl);
 };
 // botón para cambiar el nivel (y repetir Primeros pasos)
 addHudButton("btn-level", "🗣️", "Mi nivel de inglés", () => askLevel(() => {}));
 
-// ---------- 3. 🔊 en cada respuesta ----------
+// ---------- Cuaderno automático ----------
 const _showNodeOnb = showNode;
 showNode = function (id) {
   const r = _showNodeOnb(id);
   const d = DLG; if (!d) return r;
-  $("dialog").querySelectorAll(".opt").forEach((b, k) => {
-    const o = d.opts[k]; if (!o || b.querySelector(".opt-say")) return;
-    const s = document.createElement("span"); s.className = "opt-say"; s.textContent = "🔊"; s.title = "Escuchar";
-    s.onclick = (e) => { e.stopPropagation(); say(o.en, { rate: S.eng === "cero" ? 0.8 : 0.95 }); };
-    b.appendChild(s);
-  });
-  // ---------- 4. cuaderno automático ----------
   notebook(d.node?.say, d.node?.es, d.npc?.id);
   d.opts.filter((o) => o.ok).forEach((o) => notebook(o.en, o.es));
   return r;

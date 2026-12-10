@@ -2,13 +2,15 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hello City — Aprendé inglés de EE.UU. jugando</title>
+<link rel="icon" href="assets/propio/mancuso-logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
-<div id="game">
+<div id="game" class="is-intro">
   <div id="hud">
     <div class="hud-left">
       <span class="money" id="money">$30</span>
@@ -22,26 +24,46 @@
       <button id="btn-medals" title="L">🏅 LOGROS</button>
       <button id="btn-subs" title="T">💬 SUBS ON</button>
     </div>
-    <div id="goal"></div>
+    <div id="junior-bar">
+      <span id="junior-stars"></span>
+      <button type="button" id="junior-hear">🔊 Escuchar</button>
+      <button type="button" id="junior-repeat" hidden>↻ Jugar otra vez</button>
+      <button type="button" id="junior-home" aria-label="Volver a la portada">⌂ Inicio</button>
+    </div>
+    <div id="goal" aria-live="polite"></div>
   </div>
   <div id="screen">
-    <canvas id="canvas"></canvas>
+    <canvas id="canvas" aria-label="Mapa de Hello City"></canvas>
     <div id="fade"></div>
-    <div id="prompt" class="hidden"></div>
-    <div id="toast"></div>
-    <div id="dialog" class="hidden"></div>
+    <button id="prompt" class="hidden" type="button"></button>
+    <div id="toast" role="status"></div>
+    <div id="dialog" class="hidden" role="dialog" aria-labelledby="d-speaker" tabindex="-1"></div>
     <div id="lesson" class="hidden"></div>
     <div id="panel" class="hidden"></div>
     <div id="popup" class="hidden"></div>
     <div id="intro">
-      <h1>HELLO CITY</h1>
-      <p>Sos <b>Alex</b> y acabás de llegar a una ciudad de <b>Estados Unidos</b> donde todos hablan inglés.</p>
-      <p>Empezás en la <b>Language School</b>: y de ahí arranca tu nueva vida: conseguí casa, compras, banco, trabajo, médico, amigos… cada capítulo te lleva a un lugar nuevo y te enseña sus palabras.</p>
-      <p class="keys">FLECHAS / WASD caminar · ESPACIO hablar / auto · 1-2-3 responder<br>Q misiones · F frases · L logros · T subtítulos · B álbum<br>I mi inglés · R repasar · P teléfono · G dictado</p>
-      <p class="small">💬 Con subtítulos ves la traducción. Sin subtítulos (modo experto) ganás <b>x1.5 XP</b>.<br>Si respondés algo sin sentido… ¡pasan cosas graciosas! 😄 · 🎤 Podés responder hablando (Chrome / Edge).</p>
-      <p class="pick">¿Con quién jugás? <button class="pick-g" data-g="chico">🧑 Chico</button> <button class="pick-g" data-g="chica">👩 Chica</button></p>
-    <button id="play">▶ JUGAR</button>
+      <div class="intro-art" aria-hidden="true">
+        <canvas id="intro-map" width="640" height="680"></canvas>
+        <span class="intro-place">LANGUAGE SCHOOL</span>
+      </div>
+      <div class="intro-copy">
+        <p class="intro-studio">Mancuso Digital Game</p>
+        <h1>Hello <span>City</span></h1>
+        <p class="intro-lead">Tu aventura en inglés</p>
+        <div class="play-modes" aria-label="Elegí cómo jugar">
+          <button id="play-junior" disabled><span>🎈 Para nenes</span><small id="junior-status">Escuchá, jugá y juntá estrellas.</small></button>
+          <button id="play" disabled><span id="adult-play-label">🌆 Para adultos</span><small>Explorá la ciudad, con lecciones y misiones.</small></button>
+        </div>
+        <p class="keys">Flechas o WASD para caminar · Espacio para interactuar</p>
+      </div>
     </div>
+  </div>
+  <div id="touch-controls" role="group" aria-label="Controles táctiles" hidden>
+    <div id="joystick" role="group" aria-label="Joystick. Arrastrá para moverte">
+      <span class="stick-track" aria-hidden="true"></span>
+      <span class="stick-thumb" aria-hidden="true"></span>
+    </div>
+    <button type="button" id="touch-action" disabled>Interactuar</button>
   </div>
   <p class="foot"><button id="btn-reset" class="link">Empezar de cero</button> · Otras versiones:
     <a href="practica.html">Ejercicios</a> · <a href="versiones/aldea/index.html">La Aldea</a> · <a href="versiones/wordville/index.html">Wordville</a></p>
@@ -70,6 +92,7 @@
   <script src="beginner.js"></script>
   <script src="situations.js"></script>
   <script src="ui.js"></script>
+  <script src="junior.js"></script>
   <script src="splash.js"></script>
 </body>
 </html>

@@ -262,5 +262,5 @@ NPCS.push(...FUN_NPCS2);
 window.addEventListener("load", () => {
   addHudButton("btn-album", "📒", "Álbum de palabras (B)", openAlbum);
 });
-window.addEventListener("keydown", (e) => { if (e.code === "KeyB" && !busy && S.started) openAlbum(); });
+window.addEventListener("keydown", (e) => { if (e.code === "KeyB" && !busy && S.started && !juniorMode()) openAlbum(); });
 if (MAPS.city) buildMaps(); // por si el juego ya había arrancado

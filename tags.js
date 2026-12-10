@@ -17,22 +17,22 @@ const _drawTags = draw;
 draw = function () {
   _drawTags();
   const ctx = ovCtx();
-  if (busy) return;
-  const m = MAPS[S.map], fx = S.inCar ? S.carX : S.x, fy = S.inCar ? S.carY : S.y;
-  let cx = fx * TS - (VW * TS) / 2, cy = fy * TS - (VH * TS) / 2;
-  cx = m.w <= VW ? (m.w * TS - VW * TS) / 2 : Math.max(0, Math.min(cx, m.w * TS - VW * TS));
-  cy = m.h <= VH ? (m.h * TS - VH * TS) / 2 : Math.max(0, Math.min(cy, m.h * TS - VH * TS));
-  ctx.font = "800 5.5px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  npcsOn(S.map).forEach((n) => {
-    const tag = npcTag(n); if (!tag) return;
-    const d = Math.hypot(n.x + 0.5 - fx, n.y + 0.5 - fy), isNew = n.hasNew?.(S);
-    if (!isNew && d > 4) return; // solo los que tienen "!" o los que están cerca
-    const X = Math.round(n.x * TS + 8 - cx), Y = Math.round(n.y * TS + 21 - cy), w = ctx.measureText(tag).width + 8;
-    ctx.globalAlpha = isNew || d < 2.5 ? 1 : 0.75;
-    ctx.fillStyle = isNew ? "rgba(255,205,117,.95)" : "rgba(255,255,255,.9)";
-    ctx.strokeStyle = "rgba(26,28,44,.55)"; ctx.lineWidth = 0.6;
-    ctx.beginPath(); ctx.roundRect(X - w / 2, Y - 4.5, w, 9, 4.5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#1a1c2c"; ctx.fillText(tag, X, Y + 0.3);
-  });
-  ctx.globalAlpha = 1; ctx.textBaseline = "alphabetic";
+  if (busy || juniorMode()) return;
+  const { cx, cy, x, y } = cameraPosition(), W = VW * TS, H = VH * TS;
+  let closest, distance = 3.5;
+  for (const npc of npcsOn(S.map)) {
+    const nx = npc.x + 0.5, ny = npc.y + 0.5, X = nx * TS - cx, Y = ny * TS - cy;
+    if (X < 7 || X > W - 7 || Y < 8 || Y > H + 10) continue;
+    const target = visibleGuide?.x === nx && visibleGuide?.y === ny, fresh = npc.hasNew?.(S);
+    if (fresh && !target) drawMapBadge(ctx, X, Math.max(9, Y - 24), "!");
+    const d = Math.hypot(nx - x, ny - y), tag = npcTag(npc);
+    if (tag && d < distance) { closest = { X, Y, tag }; distance = d; }
+  }
+  if (!closest || S.inCar) return;
+  ctx.font = "800 6.6px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = ctx.measureText(closest.tag).width + 10;
+  const X = Math.max(w / 2 + 3, Math.min(W - w / 2 - 3, closest.X)), Y = Math.min(H - 8, closest.Y + 15);
+  ctx.fillStyle = "#fff8e4"; ctx.strokeStyle = "#345148"; ctx.lineWidth = 0.65;
+  ctx.beginPath(); ctx.roundRect(X - w / 2, Y - 5.5, w, 11, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#253b31"; ctx.fillText(closest.tag, X, Y + 0.4);
 };

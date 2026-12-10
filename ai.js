@@ -60,9 +60,18 @@ function paintCityTileAI(ctx, ch, x, y) {
   }
 }
 // objetos que sobresalen: se dibujan después, fila por fila
+const CITY_TREE_SCALE = 0.37;
+const cityTreeSprite = (x, y) => AB.trees[Math.floor(rnd(x, y, 3) * AB.trees.length)];
+function cityTreeCovers(x, y, npc) {
+  const tree = cityTreeSprite(x, y);
+  const halfWidth = (tree[2] - tree[0]) * CITY_TREE_SCALE / 2;
+  const height = (tree[3] - tree[1]) * CITY_TREE_SCALE;
+  const depth = (y - npc.y) * TS;
+  return depth >= 0 && depth + 2 < height && Math.abs(x - npc.x) * TS < halfWidth + 6;
+}
 function paintCityDecorAI(ctx, ch, x, y) {
   const cx = x * TS + 8, by = (y + 1) * TS;
-  if (ch === "T") aiAt(ctx, AB.trees[Math.floor(rnd(x, y, 3) * 3)], cx, by + 2, 0.37);
+  if (ch === "T") aiAt(ctx, cityTreeSprite(x, y), cx, by + 2, CITY_TREE_SCALE);
   if (ch === "L") aiAt(ctx, AB.lamp, cx, by, 0.32);
   if (ch === "S") aiAt(ctx, AB.busstop, cx, by + 2, 0.125);
   if (ch === "n") aiAt(ctx, AB.bench, cx, by - 2, 0.16);

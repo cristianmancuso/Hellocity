@@ -48,7 +48,7 @@ let QZ = null;
 function quizBox(html) {
   let el = $("quizbox");
   if (!el) { el = document.createElement("div"); el.id = "quizbox"; $("screen").appendChild(el); }
-  el.innerHTML = html; el.classList.remove("hidden"); busy = "quiz";
+  el.innerHTML = html; el.classList.remove("hidden"); el.scrollTop = 0; busy = "quiz";
 }
 function closeQuiz() { $("quizbox")?.classList.add("hidden"); busy = null; QZ = null; save(); hud(); showPending(); }
 function runQuiz(title, items, onEnd) { QZ = { title, items, i: 0, ok: 0, onEnd }; showQ(); }
@@ -111,8 +111,15 @@ addEventListener("keydown", (e) => {
   if (busy !== "quiz") return;
   e.stopImmediatePropagation();
   if (e.code === "Escape") return closeQuiz();
-  if (e.code === "Enter") { e.preventDefault(); const nx = $("qz-next") || $("qz-close") || $("qz-check"); nx?.click(); return; }
-  if (e.target.tagName !== "INPUT" && QZ?.mode === "pick" && !QZ.done) { const n = parseInt(e.key); if (n >= 1 && n <= 3) $("quizbox").querySelectorAll(".opt")[n - 1]?.click(); }
+  if (e.code === "Enter" && !e.repeat) {
+    const focused = e.target.closest?.("#quizbox button");
+    const next = focused || $("qz-next") || $("qz-close") || $("qz-check");
+    if (next) { e.preventDefault(); next.click(); }
+    return;
+  }
+  if (e.target.tagName !== "INPUT" && QZ?.mode === "pick" && !QZ.done) {
+    const n = parseInt(e.key); if (n >= 1 && n <= 3) $("quizbox").querySelectorAll(".opt")[n - 1]?.click();
+  }
 }, true);
 
 function openReview() {
@@ -386,7 +393,7 @@ addHudButton("btn-eng", "📈 MI INGLÉS", "I", openMyEnglish);
 addHudButton("btn-phone", "📱", "P", openPhone);
 addHudButton("btn-listen", "👂", "Modo escucha", toggleListen);
 addEventListener("keydown", (e) => {
-  if (busy || !S.started) return;
+  if (busy || !S.started || juniorMode()) return;
   if (e.code === "KeyI") openMyEnglish();
   if (e.code === "KeyP") openPhone();
   if (e.code === "KeyR") openReview();
@@ -399,4 +406,4 @@ hud = function () {
   $("btn-eng").textContent = `📈 ${cefr()}${d ? ` · 🔁${d}` : ""}`;
   $("btn-listen").classList.toggle("on", !!S.listenMode);
 };
-setInterval(() => { if (S.started) { dayCheck(); phoneTick(); hud(); } }, 10000);
+setInterval(() => { if (S.started && !juniorMode()) { dayCheck(); phoneTick(); hud(); } }, 10000);

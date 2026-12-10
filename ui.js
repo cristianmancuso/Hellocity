@@ -4,33 +4,46 @@ const UI_MAIN = [["btn-quests", "Misiones"], ["btn-dict", "Cuaderno"], ["btn-rev
 (function buildHud() {
   const bar = document.querySelector(".hud-right"); if (!bar) return;
   const menu = document.createElement("div"); menu.id = "ui-menu"; menu.className = "hidden";
+  const menuList = document.createElement("div"); menuList.className = "ui-menu-list"; menu.append(menuList);
+  const game = $("game"), links = game.querySelector(".foot");
+  const touchLayout = matchMedia("(any-pointer: coarse), (max-width: 680px)");
   const tog = document.createElement("button"); tog.id = "btn-menu"; tog.textContent = "☰"; tog.dataset.nm = "Más"; tog.classList.add("ui-main");
-  tog.onclick = (e) => { e.stopPropagation(); menu.classList.toggle("hidden"); };
+  tog.setAttribute("aria-label", "Más opciones");
+  tog.setAttribute("aria-controls", menu.id);
+  const setMenu = (open) => {
+    menu.classList.toggle("hidden", !open);
+    tog.setAttribute("aria-expanded", open);
+  };
+  setMenu(false);
+  tog.onclick = (e) => { e.stopPropagation(); setMenu(menu.classList.contains("hidden")); };
   const mainIds = UI_MAIN.map((m) => m[0]);
   [...bar.querySelectorAll("button")].forEach((b) => {
     if (mainIds.includes(b.id)) return;
     const row = document.createElement("div"); row.className = "ui-row";
     const tip = (b.dataset.tip || b.title || "").replace(/\s*\(.\)$/, "");
     const lab = document.createElement("span"); lab.textContent = tip; row.append(b, lab);
-    row.onclick = (e) => { if (e.target !== b) b.click(); menu.classList.add("hidden"); };
-    b.addEventListener("click", () => menu.classList.add("hidden"));
-    menu.appendChild(row);
+    row.onclick = (e) => { if (!b.contains(e.target)) b.click(); setMenu(false); };
+    b.addEventListener("click", () => setMenu(false));
+    menuList.appendChild(row);
   });
-  UI_MAIN.forEach(([id, nm]) => { const b = $(id); if (!b) return; b.classList.add("ui-main"); b.dataset.nm = nm; bar.appendChild(b); });
+  UI_MAIN.forEach(([id, nm]) => { const b = $(id); if (!b) return; b.classList.add("ui-main"); b.dataset.nm = nm; b.setAttribute("aria-label", nm); bar.appendChild(b); });
   bar.append(tog, menu);
-  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.classList.add("hidden"); });
+  const moveLinks = () => {
+    if (touchLayout.matches && !game.classList.contains("is-intro")) menu.append(links);
+    else if (links.parentElement !== game) game.append(links);
+  };
+  moveLinks();
+  touchLayout.addEventListener("change", moveLinks);
+  new MutationObserver(moveLinks).observe(game, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) setMenu(false); });
+  bar.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !menu.classList.contains("hidden")) { e.stopPropagation(); setMenu(false); tog.focus(); }
+  });
   // botones que se agreguen después van al menú
   addHudButton = function (id, text, title, fn) {
     const b = document.createElement("button"); b.id = id; b.title = title; b.textContent = text; b.onclick = () => { if (!busy) fn(); };
-    const row = document.createElement("div"); row.className = "ui-row"; const lab = document.createElement("span"); lab.textContent = title.replace(/\s*\(.\)$/, ""); row.append(b, lab); row.onclick = (e) => { if (e.target !== b) b.click(); menu.classList.add("hidden"); }; menu.appendChild(row);
+    const row = document.createElement("div"); row.className = "ui-row"; const lab = document.createElement("span"); lab.textContent = title.replace(/\s*\(.\)$/, ""); row.append(b, lab); row.onclick = (e) => { if (!b.contains(e.target)) b.click(); setMenu(false); }; menuList.appendChild(row);
   };
-})();
-
-// 2) Objetivo destacado: "👉 Ahora: …"
-(function goalCard() {
-  const g = $("goal"); if (!g) return;
-  const fix = () => { const t = g.textContent; if (t.startsWith("🎯 ")) g.textContent = "👉 Ahora: " + t.slice(3); };
-  new MutationObserver(fix).observe(g, { childList: true, characterData: true, subtree: true }); fix();
 })();
 
 // 3) Progreso que se ve: frases aprendidas y racha de días
@@ -52,7 +65,8 @@ function uiMarkWords(el) {
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
   for (let n; (n = w.nextNode()); ) nodes.push(n);
   nodes.forEach((n) => {
-    if (!UI_KW_RE.test(n.nodeValue)) return; UI_KW_RE.lastIndex = 0;
+    UI_KW_RE.lastIndex = 0;
+    if (!UI_KW_RE.test(n.nodeValue)) return;
     const span = document.createElement("span");
     span.innerHTML = n.nodeValue.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]).replace(UI_KW_RE, '<b class="kw" title="Tocá para escucharla">$1</b>');
     n.replaceWith(...span.childNodes);
@@ -68,8 +82,7 @@ showNode = function (id) { const r = _showNodeUI(id); uiMarkWords(document.query
   Object.values(MEET).forEach((ids) => { const k = ids.indexOf("charlie"); if (k >= 0) ids.splice(k, 1); });
 })();
 
-// 6) Sin marcador fijo: la gente te dice adónde ir (la flecha 🧭 se puede prender desde el menú)
-const uiGuideOff = () => { if (!S.guideV2) { S.guide = false; S.guideV2 = true; } }; uiGuideOff(); setInterval(uiGuideOff, 1000);
+// La gente también te dice adónde ir al terminar de hablar.
 const UI_PLACE = { h1: ["my house", "tu casa"], h2: ["the pink house", "la casa rosa"], h3: ["the yellow house", "la casa amarilla"], apts: ["the apartments", "los departamentos"],
   school: ["the school", "la escuela"], bank: ["the bank", "el banco"], library: ["the library", "la biblioteca"], coffee: ["the coffee shop", "la cafetería"],
   super: ["the supermarket", "el súper"], diner: ["the diner", "el diner"], garage: ["the garage", "el taller"], cityhall: ["City Hall", "la municipalidad"] };
@@ -99,10 +112,10 @@ closeDialog = function () {
 // 7) Puertas más fáciles: si empujás hacia arriba contra el frente, al lado de la puerta, entrás igual
 const _updUI = update;
 update = function (dt) {
-  if (!busy && S.map === "city" && !S.inCar && held.has("up")) {
+  if (!busy && S.map === "city" && !S.inCar && movementDirection() === "up") {
     const tx = Math.floor(S.x), ty = Math.floor(S.y - 0.5);
     const b = BUILDINGS.find((k) => k.door && ROOMS[k.id] && k.door[1] === ty && Math.abs(k.door[0] - tx) <= 1 && tx >= k.x && tx < k.x + k.w);
-    if (b && Math.floor(S.x) !== b.door[0] && S.y - ty < 1.25) { const g = MAPS[b.id].grid, ey = g.length - 1, ex = g[ey].indexOf("E"); goTo(b.id, ex + 0.5, ey - 0.4, "up"); return; }
+    if (b && Math.floor(S.x) !== b.door[0] && S.y - ty < 1.25) { useDoor(b); return; }
   }
   return _updUI(dt);
 };

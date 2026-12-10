@@ -3,6 +3,64 @@
 // En el quiz la primera opción es la correcta (se mezclan al mostrarse).
 // Al aprobarla se gana una medalla y se abre un barrio nuevo de la ciudad.
 
+const JUNIOR_LESSONS = {
+  l1: [
+    "Imaginá que llegás a clase. Podés decir <b>Hi!</b> para saludar. A la mañana también podés decir <b>Good morning!</b>.",
+    "Llegás a la noche: <b>Good evening!</b> o <b>Hi!</b>. Si te vas a dormir, decí <b>Good night!</b>.",
+    "Para decir tu nombre, empezá con <b>I'm…</b>. Si querés preguntar el nombre de alguien, decí <b>What's your name?</b>",
+    "Si te preguntan <b>How are you?</b>, podés decir <b>Good, thanks!</b>. Cuando te vas, decí <b>Bye!</b>.",
+  ],
+  l2: [
+    "Con <b>I am</b> podés decir quién sos o cómo te sentís. <b>I am happy</b> quiere decir «Estoy feliz».",
+    "Elegí la pareja: <b>I am</b>, <b>he / she / it is</b>, <b>you / we / they are</b>.",
+    "<b>I'm</b> es una forma corta de decir <b>I am</b>. Escuchá cómo suenan las demás.",
+    "Si querés decir «no», agregá <b>not</b>. Por ejemplo: <b>I'm not tired</b> es «No estoy cansado».",
+    "Probá cambiar el orden: <b>You are a student</b> pasa a <b>Are you a student?</b>",
+  ],
+  l3: [
+    "Imaginá que pedís algo en una tienda. Empezá con <b>Can I get…?</b> y terminá con <b>please</b>.",
+    "Una banana es <b>a banana</b> y una manzana es <b>an apple</b>. Para pedir un poco de leche, decí <b>some milk</b>.",
+    "Mirá la etiqueta. Si querés saber cuánto cuesta, preguntá <b>How much is it?</b>",
+    "Si en la caja te dicen <b>Have a nice day!</b>, podés responder <b>You too!</b>, que significa «¡Igualmente!».",
+  ],
+  l4: [
+    "¿Ves un perro? Decí <b>There is a dog</b>. Si ves dos o más, usá <b>There are</b>.",
+    "Contá del 1 al 10 en inglés. Tocá 🔊 y repetí cada grupo.",
+    "Un auto es <b>one car</b>. Dos autos son <b>two cars</b>. Escuchá qué sonido se agrega al final.",
+    "Para preguntar si hay algo, empezá con <b>Is there…?</b> para una cosa o <b>Are there…?</b> para varias.",
+  ],
+  l5: [
+    "Imaginá que guiás a un amigo. <b>Left</b> es izquierda, <b>right</b> es derecha y <b>straight</b> es derecho.",
+    "Ubicá un lugar: <b>next to</b> es «al lado», <b>behind</b> es «detrás» e <b>in front of</b> es «delante».",
+    "Si te perdés, empezá con <b>Excuse me</b> y preguntá <b>Where is…?</b>, o sea «¿Dónde está…?».",
+  ],
+  l6: [
+    "Hoy jugás. Ayer jugaste. En inglés, <b>play</b> se convierte en <b>played</b> cuando contás lo que hiciste ayer.",
+    "Algunas palabras cambian más. Para decir «fui», usá <b>went</b>. Para decir «comí», usá <b>ate</b>.",
+    "Para preguntar por algo que pasó, empezá con <b>Did you…?</b>. Para decir que no lo hiciste, usá <b>didn't</b>.",
+  ],
+  l7: [
+    "¿Tenés un plan para mañana? Podés contarlo empezando con <b>I'm going to…</b>.",
+    "Si decidís ayudar en ese momento, podés decir <b>I'll help</b>, que quiere decir «Voy a ayudar».",
+    "¿Cuándo vas a hacerlo? <b>Tomorrow</b> es «mañana» y <b>later</b> es «más tarde».",
+  ],
+  l8: [
+    "Imaginá tres perros. Uno es <b>big</b>, otro es <b>bigger</b> y el más grande de todos es <b>the biggest</b>.",
+    "Con una palabra larga como <b>expensive</b>, poné <b>more</b> adelante para decir «más caro».",
+    "Para «bueno», «mejor» y «el mejor» usá <b>good</b>, <b>better</b> y <b>the best</b>.",
+  ],
+  l9: [
+    "A veces dos palabras juntas dicen algo distinto. <b>Wake up</b> quiere decir «despertarse».",
+    "Pensá en el colectivo. <b>Get on</b> es subir y <b>get off</b> es bajar.",
+    "Si perdiste algo, <b>look for</b> significa buscarlo. En una tienda, <b>try on</b> significa probarte ropa.",
+  ],
+  l10: [
+    "Imaginá que viajás en avión. <b>Passport</b> es el pasaporte y <b>gate</b> es la puerta por donde subís.",
+    "Cuando llegás al hotel, <b>check in</b> es registrarte. <b>Room key</b> es la llave de la habitación.",
+    "Si necesitás ayuda, podés preguntar <b>Could you help me?</b>",
+  ],
+};
+
 const LESSONS = [
   {
     id: "l1", title: "Saludos y presentarse", medal: "👋", medalName: "Medalla del Saludo", opens: null,

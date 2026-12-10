@@ -7,15 +7,20 @@ const FEM = [[/\byoung man\b/g, "young lady"], [/\b(E|e)stás enfermo\b/g, "$1st
   [/(S|s)os un gran amigo\b/g, "$1os una gran amiga"], [/Sos un héroe\b/g, "Sos una heroína"], [/Sos un gran trabajador\b/g, "Sos una gran trabajadora"],
   [/te doy, amigo\?/g, "te doy, amiga?"], [/Hola, mi amigo\b/g, "Hola, mi amiga"], [/mejor amigo!/g, "mejor amiga!"], [/¡Hola, vecino!/g, "¡Hola, vecina!"]];
 const isFem = () => S.gender === "chica";
-const withName = (t) => { if (typeof t !== "string") return t; if (pname() !== "Alex") t = t.replace(/\bAlex\b/g, pname()); if (isFem()) for (const [a, b] of FEM) t = t.replace(a, b); return t; };
+const withName = (t) => { if (typeof t !== "string") return t; if (isFem()) for (const [a, b] of FEM) t = t.replace(a, b); if (pname() !== "Alex") t = t.replace(/\bAlex\b/g, pname()); return t; };
 // voz: lo que dicen los personajes usa tu nombre
 const _sayN = say;
 say = function (text, ...a) { return _sayN(withName(text), ...a); };
 // pantalla: cualquier texto visible con "Alex" pasa a tu nombre
+const namedText = new WeakMap();
 function nameWalk(root) {
   if ((pname() === "Alex" && !isFem()) || !root) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let n; (n = w.nextNode()); ) { const v = withName(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  for (let n; (n = w.nextNode()); ) {
+    if (namedText.get(n) === n.nodeValue) continue;
+    const v = withName(n.nodeValue);
+    if (v !== n.nodeValue) { namedText.set(n, v); n.nodeValue = v; }
+  }
   root.querySelectorAll?.("[placeholder*=Alex]").forEach((e) => (e.placeholder = withName(e.placeholder)));
 }
 new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") nameWalk(m.target.parentNode); else m.addedNodes.forEach((n) => nameWalk(n.nodeType === 3 ? n.parentNode : n)); } })
@@ -27,19 +32,23 @@ function askName(then) {
     ov = document.createElement("div"); ov.id = "name-ov";
     ov.innerHTML = `<div class="name-card"><div class="name-emoji">👋</div><h2>¿Quién es tu personaje?</h2>
       <p class="small">Así te van a llamar todos en la ciudad.</p>
-      <div class="gender"><button data-g="chico">🧑 Chico</button><button data-g="chica">👩 Chica</button></div>
-      <input id="name-in" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Alex">
-      <div id="name-err" class="small"></div><button id="name-ok">Listo</button></div>`;
+      <div class="gender"><button data-g="chico"><img src="assets/jugador/retratos/chico0.png" alt="">Chico</button><button data-g="chica"><img src="assets/jugador/retratos/chica0.png" alt="">Chica</button></div>
+      <label for="name-in">Apodo del personaje</label>
+      <input id="name-in" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Alex" aria-describedby="name-err">
+      <div id="name-err" class="small" role="status"></div><button id="name-ok">Listo</button></div>`;
     document.body.appendChild(ov);
   }
   let g = S.gender || "chico";
-  const gb = ov.querySelectorAll(".gender button"); const mark = () => gb.forEach((b) => b.classList.toggle("on", b.dataset.g === g)); mark();
+  const gb = ov.querySelectorAll(".gender button"); const mark = () => gb.forEach((b) => {
+    b.classList.toggle("on", b.dataset.g === g);
+    b.setAttribute("aria-pressed", b.dataset.g === g);
+  }); mark();
   gb.forEach((b) => (b.onclick = () => { g = b.dataset.g; mark(); $("name-err").textContent = ""; }));
   const inp = $("name-in"); inp.value = S.pname || ""; ov.classList.remove("hidden"); busy = "name";
   setTimeout(() => inp.focus(), 50);
   const done = () => {
-    const v = inp.value.trim().replace(/[<>"]/g, "");
-    if (v && !/^[\p{L} '.-]+$/u.test(v)) { $("name-err").textContent = "Usá solo letras 🙂"; return; }
+    const v = inp.value.trim().normalize("NFC");
+    if (v && (!/^[\p{L}\p{M} '.-]+$/u.test(v) || !/\p{L}/u.test(v))) { $("name-err").textContent = "Escribí un nombre con letras."; return; }
     if (!g) { $("name-err").textContent = "Elegí chico o chica 🙂"; return; }
     const old = pname(), oldG = S.gender; S.gender = g; if (oldG !== g) S.skin = `${g}-hd`; S.pname = v ? v[0].toUpperCase() + v.slice(1) : "Alex"; save();
     ov.classList.add("hidden"); busy = null; inp.onkeydown = null;
@@ -47,19 +56,13 @@ function askName(then) {
     then?.();
   };
   $("name-ok").onclick = done;
-  inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") done(); };
+  inp.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (!e.repeat) done(); }
+  };
 }
-// primera vez: nombre → tutorial → profesora
-$("play").onclick = () => {
-  if (S.tutDone) return startGame();
-  $("intro").classList.add("hidden"); hud();
-  const go = () => setTimeout(() => startTutorial(startGame), 200);
-  S.pname ? go() : askName(go);
-};
 addHudButton("btn-name", "🪪", "Cambiar nombre", () => askName());
 nameWalk(document.body);
-// si cambiás chico/chica en la pantalla de inicio, los textos se actualizan
-document.querySelectorAll(".pick-g").forEach((b) => { let was; b.addEventListener("pointerdown", () => (was = isFem())); b.addEventListener("click", () => setTimeout(() => (isFem() ? nameWalk(document.body) : was && location.reload()), 0)); });
 // si el personaje queda adentro de algo sólido (ej. un pupitre), lo corremos al lugar libre más cercano
 const _updN = update;
 update = function (dt) {

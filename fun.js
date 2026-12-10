@@ -229,4 +229,4 @@ RECIPIENTS.filter((id) => !FRIENDS[id]).forEach((id) => {
 });
 
 NPCS.push(...FUN_NPCS);
-setInterval(() => { if (typeof S !== "undefined") maybeEvent(); }, 5000);
+setInterval(() => { if (typeof S !== "undefined" && !juniorMode()) maybeEvent(); }, 5000);
