@@ -807,3 +807,8 @@ body {
 .ai-msg.wait { opacity: .6; }
 .ai-row { display: flex; gap: 6px; } .ai-row input { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; }
 #ai-key { width: 70%; padding: 6px; }
+.tk-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow-y: auto; max-height: 70vh; }
+.tk-item { text-align: left; padding: 10px; border-radius: 12px; border: 1px solid #ddd; background: #fff; cursor: pointer; font-size: 15px; }
+.tk-item:disabled { opacity: .5; cursor: default; }
+.tk-sug { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media (max-width: 520px) { .tk-list { grid-template-columns: 1fr; } }

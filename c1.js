@@ -287,4 +287,4 @@ Respond ONLY with JSON: {"reply": "...", "fix": "...", "fix_es": "..."}.
     aiLine("fix", st === 401 ? "La clave no es válida. Tocá “Borrar clave” y cargala de nuevo." : st === 429 ? "Demasiados mensajes seguidos o sin saldo. Probá en un rato." : "No se pudo conectar con la IA. Revisá tu conexión.");
   } finally { if (AIC) AIC.wait = false; }
 }
-addHudButton("btn-aichat", "🗣️", "Conversación libre con IA", openAIChat);
+// Chat con IA guardado para más adelante: addHudButton("btn-aichat", "🗣️", "Conversación libre con IA", openAIChat);
