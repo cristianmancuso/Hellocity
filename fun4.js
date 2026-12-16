@@ -423,7 +423,7 @@ function slotLabel(k) {
 }
 (function slotUI() {
   const p = $("play"); if (!p) return;
-  p.parentElement.insertAdjacentHTML("afterend", `<details class="adult-slots"><summary>Partidas de adultos</summary><div class="slots" role="group" aria-label="Partidas guardadas">${[1, 2, 3].map((k) => `<button class="slot ${k === curSlot() ? "on" : ""}" data-k="${k}" aria-pressed="${k === curSlot()}">Partida ${k}<small>${slotLabel(k)}</small></button>`).join("")}</div></details>`);
+  p.parentElement.insertAdjacentHTML("afterend", `<details class="adult-slots"><summary>Partidas guardadas</summary><div class="slots" role="group" aria-label="Partidas guardadas">${[1, 2, 3].map((k) => `<button class="slot ${k === curSlot() ? "on" : ""}" data-k="${k}" aria-pressed="${k === curSlot()}">Partida ${k}<small>${slotLabel(k)}</small></button>`).join("")}</div></details>`);
   document.querySelectorAll(".slot").forEach((b) => (b.onclick = () => switchSlot(+b.dataset.k)));
 })();
 

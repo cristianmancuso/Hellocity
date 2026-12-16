@@ -791,7 +791,7 @@ const boot = () => {
   buildMaps();
   resizeView();
   drawTitleMap();
-  if (S.started) $("adult-play-label").textContent = "🌆 Continuar como adulto";
+  if (S.started) $("adult-play-label").textContent = "🌆 Continuar";
   if (loadSave(JUNIOR_SAVE_KEY).started) $("junior-status").textContent = "Seguí juntando estrellas.";
   $("play-junior").disabled = false;
   $("play").disabled = false;
