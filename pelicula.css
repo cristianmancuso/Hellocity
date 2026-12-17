@@ -1,0 +1,70 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0d0b14; color: #fff; font-family: "Nunito", system-ui, sans-serif; overflow: hidden; }
+#stage { position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: #000; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; transform-origin: 50% 60%; transition: filter .4s; }
+#bg.kb { animation: kenburns 40s ease-in-out infinite alternate; }
+#stage.frozen #bg, #stage.frozen #actors { filter: saturate(.25) brightness(.55) blur(1px); }
+@keyframes kenburns { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.14) translate(-2%, -1%); } }
+#vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55)); }
+#stage::before, #stage::after { content: ""; position: absolute; left: 0; right: 0; height: 5vh; background: #000; z-index: 5; }
+#stage::before { top: 0; } #stage::after { bottom: 0; }
+
+#actors { position: absolute; inset: 0; pointer-events: none; transition: filter .4s; }
+.actor { position: absolute; bottom: calc(var(--subh, 0px) + 7vh); height: min(40vh, 60vw, calc(100dvh - var(--subh, 0px) - 18vh)); image-rendering: pixelated; transition: transform .6s cubic-bezier(.2,.9,.3,1.2), opacity .5s, left .6s, bottom .4s, height .4s; opacity: 0; filter: drop-shadow(0 8px 10px rgba(0,0,0,.5)); }
+.actor.in { opacity: 1; }
+.actor.talk { animation: talk .35s ease-in-out infinite alternate; }
+.actor.dim { filter: brightness(.6) drop-shadow(0 8px 10px rgba(0,0,0,.5)); }
+@keyframes talk { from { transform: translateY(0); } to { transform: translateY(-1.2%); } }
+.actor.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-4%); } 75% { transform: translateX(4%); } }
+
+#top { position: absolute; top: 0; left: 0; right: 0; height: 5vh; min-height: 30px; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #d8d2ff; }
+#top #ep { flex: 1; opacity: .8; }
+#top a, #top button { color: #fff; background: rgba(255,255,255,.12); border: 0; border-radius: 8px; padding: 3px 9px; font: inherit; cursor: pointer; text-decoration: none; }
+#top button.off { opacity: .45; text-decoration: line-through; }
+
+#sub { position: absolute; left: 50%; transform: translateX(-50%); bottom: 6vh; width: min(760px, 94vw); z-index: 4; background: rgba(12,10,24,.86); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(6px); }
+#sub .who { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #ffcf5a; margin-bottom: 4px; display: flex; justify-content: space-between; }
+#sub .who button { background: none; border: 0; color: #fff; cursor: pointer; font-size: 16px; }
+#sub .en { font-size: clamp(18px, 2.6vw, 24px); line-height: 1.3; }
+#sub .es { font-size: 15px; color: #b9b3d6; margin-top: 4px; }
+body.no-es #sub .es, body.no-es .opt small { display: none; }
+#sub .tap { margin-top: 8px; font-size: 12px; opacity: .55; text-align: right; }
+.opts { display: grid; gap: 8px; margin-top: 10px; }
+.opt { text-align: left; background: #2a2450; color: #fff; border: 1px solid #4a3f8f; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 17px; cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+.opt:hover { background: #3a3270; }
+.opt b { color: #ffcf5a; } .opt small { display: block; color: #b9b3d6; font-size: 13px; }
+.opt.bad { background: #5a2235; border-color: #a0405c; animation: shake .4s; }
+.opt.good { background: #1f5a3a; border-color: #3fa06a; }
+.react { margin-top: 8px; color: #ffb4c4; font-size: 15px; }
+.row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.btn { background: #ffcf5a; color: #1b1530; border: 0; border-radius: 10px; padding: 9px 16px; font: inherit; font-weight: 800; cursor: pointer; }
+.btn.ghost { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; }
+.timer { height: 6px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.timer i { display: block; height: 100%; background: #ffcf5a; width: 100%; transition: width linear; }
+
+#card { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8vw; background: rgba(5,4,10,.92); cursor: pointer; animation: fade .6s; }
+#card h1 { font-size: clamp(30px, 6vw, 64px); margin: 0 0 8px; color: #ffcf5a; letter-spacing: .02em; }
+#card h2 { font-weight: 600; font-size: clamp(15px, 2vw, 20px); color: #b9b3d6; margin: 0; letter-spacing: .2em; text-transform: uppercase; }
+#card p { font-size: clamp(18px, 2.6vw, 26px); max-width: 720px; line-height: 1.45; font-style: italic; color: #eee; }
+#card .hint { margin-top: 22px; font-size: 13px; opacity: .5; font-style: normal; }
+#card .picks { display: flex; gap: 14px; margin-top: 20px; }
+#card .pick { background: #2a2450; border: 2px solid #4a3f8f; border-radius: 16px; padding: 12px 18px; color: #fff; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#card .pick canvas { image-rendering: pixelated; width: 96px; }
+@keyframes fade { from { opacity: 0; } }
+
+#tip { position: absolute; z-index: 6; right: 3vw; top: 9vh; width: min(440px, 92vw); background: #fffaf0; color: #1b1530; border-radius: 18px; padding: 16px 18px 14px; box-shadow: 0 16px 50px rgba(0,0,0,.5); animation: pop .4s cubic-bezier(.2,.9,.3,1.3); }
+#tip .head { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+#tip .head canvas { width: 48px; image-rendering: pixelated; background: #efe6ff; border-radius: 12px; }
+#tip .head small { display: block; font-weight: 600; color: #7a6ca8; font-size: 12px; }
+#tip p { margin: 10px 0; line-height: 1.4; }
+#tip .ex { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #f1ecff; border-radius: 10px; padding: 7px 10px; margin: 5px 0; cursor: pointer; }
+#tip .ex span { color: #6b5fa0; font-size: 14px; }
+@keyframes pop { from { transform: scale(.8); opacity: 0; } }
+.hidden { display: none !important; }
+
+@media (max-width: 640px) {
+  .actor { height: min(28vh, 46vw, calc(100dvh - var(--subh, 0px) - 16vh)); }
+  #sub { bottom: 5vh; padding: 12px; }
+  #tip { top: 7vh; right: 4vw; }
+}
