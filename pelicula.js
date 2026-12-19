@@ -18,6 +18,8 @@ const CAST = {
   sam: { name: "Sam", img: "assets/personajes/sam.png" },
   lisa: { name: "Lisa", img: "assets/personajes/lisa.png" },
   jake: { name: "Jake", img: "assets/personajes/jake.png" },
+  kim: { name: "Kim", img: "assets/personajes/kim.png" },
+  carlos: { name: "Carlos", img: "assets/personajes/carlos.png" },
   buddy: { name: "Buddy", img: "assets/personajes/buddy.png", pet: true },
   teacher: { name: "Ms. Johnson", img: "assets/personajes/johnson.png" },
   chico: { name: "Vos", img: "assets/jugador/cut/chico-hd.png" },
@@ -36,9 +38,9 @@ function speak(text) {
   stopVoice();
   return new Promise((done) => {
     const f = VOZ[vozNorm(text)];
-    if (f) { audio = new Audio("assets/voces/" + f); audio.onended = done; audio.onerror = done; audio.play().catch(done); return; }
+    if (f) { audio = new Audio("assets/voces/" + f); audio.playbackRate = ST.rate || 1; audio.onended = done; audio.onerror = done; audio.play().catch(done); return; }
     if (!("speechSynthesis" in window)) return done();
-    const u = new SpeechSynthesisUtterance(vozNorm(text)); u.lang = "en-US"; u.rate = 0.95; u.onend = done; u.onerror = done;
+    const u = new SpeechSynthesisUtterance(vozNorm(text)); u.lang = "en-US"; u.rate = 0.95 * (ST.rate || 1); u.onend = done; u.onerror = done;
     speechSynthesis.speak(u);
   });
 }
@@ -105,6 +107,7 @@ async function ask({ who, en, es, opts }) {
       if (o.ok) {
         s.querySelectorAll(".opt").forEach((x) => (x.disabled = true)); b.classList.add("good");
         if (first) { ST.stars++; $("stars").textContent = `⭐ ${ST.stars}`; }
+        srsAdd(o.en, o.es, first);
         removeEventListener("keydown", key);
         focus(ST.me); await speak(o.en); calm(); await wait(250); done(o);
       } else {
@@ -272,7 +275,69 @@ const EP2 = [
   { t: "line", who: "jake", en: "Buddy and I are so happy!", es: "¡Buddy y yo estamos muy contentos!" },
   { t: "end", text: "Cinco dólares, un amigo nuevo y una heladera vacía. Mañana toca ir al supermercado…", next: "Episodio 3: Compras" },
 ];
-const EPS = { 1: [EP1, "Episodio 1 · Llegada"], 2: [EP2, "Episodio 2 · Buddy"] };
+// ---------- Episodio 3: Compras ----------
+const EP3 = [
+  { t: "card", sub: "Hello City · Temporada 1", title: "Episodio 3: Compras", text: "Primer día de clases. Y después, una heladera vacía que llenar con cinco dólares… y lo que te quede." },
+  { t: "scene", room: "aula" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "teacher", side: "right" },
+  { t: "ask", who: "teacher", en: "Hi there! Welcome to the Language School! I'm Ms. Johnson, your English teacher.", es: "¡Hola! ¡Bienvenido a la Escuela de Idiomas! Soy la señora Johnson, tu profesora de inglés.", opts: [
+    { en: "Hi, Ms. Johnson!", es: "¡Hola, señora Johnson!", ok: true },
+    { en: "Hi, Mr. Banana!", es: "¡Hola, señor Banana!", re: "Mr. BANANA?! Ha ha! It's MS. Johnson!" }] },
+  { t: "tip", title: "Mr., Mrs., Ms.", text: "<b>Mr.</b> es para hombres. <b>Mrs.</b> para mujeres casadas. <b>Ms.</b> (se dice “miz”) sirve para cualquier mujer y es lo más usado hoy. Van con el <b>apellido</b>: Ms. Johnson, nunca Ms. Sarah.", ex: [["Hi, Ms. Johnson!", "¡Hola, señora Johnson!"]] },
+  { t: "ask", who: "teacher", en: "This city is a great place to start a new life. First, let's learn to say hello. Then you'll find a home, a job and new friends! Ready?", es: "Esta ciudad es un gran lugar para empezar una vida nueva. Primero, aprendamos a saludar. ¡Después vas a encontrar casa, trabajo y amigos nuevos! ¿Listo?", opts: [
+    { en: "Yes, I'm ready!", es: "¡Sí, estoy listo!", ok: true },
+    { en: "No, I'm a potato.", es: "No, soy una papa.", re: "A potato can't learn English! ...Or can it? Ha ha!" }] },
+  { t: "card", text: "Después de clase, el supermercado. Pasillos enormes, mil marcas… y una lista: leche, huevos y manzanas." },
+  { t: "scene", room: "super" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "kim", side: "right" },
+  { t: "line", who: "kim", en: "Hi! Your shopping list says milk, eggs and apples. Find them on the shelves, then come back to pay!", es: "¡Hola! Tu lista dice leche, huevos y manzanas. ¡Buscalos en las góndolas y después volvé a pagar!" },
+  { t: "tip", title: "Comida básica", text: "Palabras que vas a usar todos los días en el súper. Ojo: <b>eggs</b> y <b>apples</b> llevan <b>-s</b> porque son varios.", ex: [["Milk", "Leche"], ["Eggs", "Huevos"], ["Apples", "Manzanas"], ["Bread", "Pan"]] },
+  { t: "ask", who: "kim", en: "Hi! Did you find everything okay?", es: "¡Hola! ¿Encontraste todo bien?", opts: [
+    { en: "Yes, thanks. How much is it?", es: "Sí, gracias. ¿Cuánto es?", ok: true },
+    { en: "No, I lost my head.", es: "No, perdí la cabeza.", re: "Your head is right there! On your neck!" }] },
+  { t: "challenge", who: "kim", en: "That's nine dollars. Paper or plastic?", q: "¿Cuánto es?", opts: ["5 dólares", "9 dólares", "19 dólares"], a: 1 },
+  { t: "ask", who: "kim", en: "That's nine dollars. Paper or plastic?", es: "Son nueve dólares. ¿Bolsa de papel o de plástico?", opts: [
+    { en: "Paper, please. Here you go.", es: "Papel, por favor. Acá tenés.", ok: true },
+    { en: "Chocolate, please.", es: "Chocolate, por favor.", re: "Chocolate bags?! I wish! Paper or plastic?" }] },
+  { t: "line", who: "kim", en: "Here you go. Have a nice day!", es: "Acá tenés. ¡Que tengas un lindo día!" },
+  { t: "end", text: "Bolsas llenas, bolsillo vacío. Esa noche, Lisa te manda un mensaje: “¿Cenamos en el diner?”", next: "Episodio 4: Cena en el diner" },
+];
+
+// ---------- Episodio 4: Cena en el diner ----------
+const EP4 = [
+  { t: "card", sub: "Hello City · Temporada 1", title: "Episodio 4: Cena en el diner", text: "Primera salida de noche en la ciudad. Las luces de neón, el ruido de la calle… y Lisa esperándote en la puerta." },
+  { t: "scene", room: "calle-noche" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "lisa", side: "right" },
+  { t: "ask", who: "lisa", en: "Hey! You made it! How was your day?", es: "¡Ey! ¡Llegaste! ¿Cómo estuvo tu día?", opts: [
+    { en: "It was great! I went to school and to the supermarket.", es: "¡Estuvo genial! Fui a la escuela y al supermercado.", ok: true },
+    { en: "It is great tomorrow.", es: "Es genial mañana.", re: "Tomorrow? I asked about TODAY! It WAS great." }] },
+  { t: "tip", title: "El pasado: was y went", text: "Para hablar de algo que ya pasó: <b>is</b> → <b>was</b>, <b>go</b> → <b>went</b>. <i>How was your day?</i> se contesta con <b>It was…</b>", ex: [["It was great!", "¡Estuvo genial!"], ["I went to school.", "Fui a la escuela."]] },
+  { t: "ask", who: "lisa", en: "Nice! Come on, let's go inside. I'm starving!", es: "¡Bien! Dale, entremos. ¡Me muero de hambre!", opts: [
+    { en: "Me too! Let's go.", es: "¡Yo también! Vamos.", ok: true },
+    { en: "I'm a starving door.", es: "Soy una puerta hambrienta.", re: "Ha ha! You're so weird. Come on!" }] },
+  { t: "scene", room: "diner" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "lisa", side: "center" }, { t: "enter", id: "carlos", side: "right" },
+  { t: "ask", who: "carlos", en: "Good evening! Welcome to Joe's Diner. A table for two?", es: "¡Buenas noches! Bienvenidos a Joe's Diner. ¿Una mesa para dos?", opts: [
+    { en: "Yes, please. A table for two.", es: "Sí, por favor. Una mesa para dos.", ok: true },
+    { en: "No, a table for twenty.", es: "No, una mesa para veinte.", re: "Twenty?! I only see two of you!" }] },
+  { t: "ask", who: "carlos", en: "Here are your menus. What would you like to eat?", es: "Acá tienen la carta. ¿Qué les gustaría comer?", opts: [
+    { en: "I'd like a cheeseburger and fries, please.", es: "Quisiera una hamburguesa con queso y papas fritas, por favor.", ok: true },
+    { en: "I'd like the menu, please.", es: "Quisiera la carta, por favor.", re: "Ha ha, you can't eat the menu! Choose some food!" },
+    { en: "I want eat burger.", es: "Yo querer comer hamburguesa. (incorrecto)", re: "Hmm, try “I'd like a burger, please.”" }] },
+  { t: "tip", title: "I'd like… (pedir con educación)", text: "<b>I'd like</b> = <i>I would like</i> = quisiera. Es la forma educada de pedir en un restaurante, mucho mejor que <i>I want</i>.", ex: [["I'd like a cheeseburger and fries, please.", "Quisiera una hamburguesa con queso y papas fritas."], ["I'd like a soda, please.", "Quisiera una gaseosa, por favor."]] },
+  { t: "ask", who: "carlos", en: "And to drink?", es: "¿Y para tomar?", opts: [
+    { en: "A chocolate milkshake, please.", es: "Un licuado de chocolate, por favor.", ok: true },
+    { en: "A chocolate shoe, please.", es: "Un zapato de chocolate, por favor.", re: "A shoe?! We have milkshakes, not shoes!" }] },
+  { t: "challenge", who: "carlos", en: "Perfect. One cheeseburger, fries and a chocolate milkshake. That's twelve fifty.", q: "¿Cuánto cuesta el pedido?", opts: ["$2.50", "$12.50", "$20.50"], a: 1 },
+  { t: "ask", who: "lisa", en: "So, do you like Hello City so far?", es: "Entonces, ¿te gusta Hello City hasta ahora?", opts: [
+    { en: "Yes, I love it! The people are really nice.", es: "¡Sí, me encanta! La gente es muy buena onda.", ok: true },
+    { en: "Yes, I loves it.", es: "Sí, yo encanta. (incorrecto)", re: "Almost! With I it's “I love it”, no -s." }] },
+  { t: "line", who: "lisa", en: "I'm so glad you're here. Oh, wait… is that the mayor on TV? Something happened at the bank!", es: "Me alegra mucho que estés acá. Ah, esperá… ¿ese es el alcalde en la tele? ¡Pasó algo en el banco!" },
+  { t: "end", text: "Una moneda de oro desapareció del City Bank. Y alguien te vio cerca esa tarde…", next: "Episodio 5: El misterio del banco" },
+];
+
+const EPS = {
+  1: { steps: EP1, name: "Llegada", season: 1 }, 2: { steps: EP2, name: "Buddy", season: 1 },
+  3: { steps: EP3, name: "Compras", season: 1 }, 4: { steps: EP4, name: "Cena en el diner", season: 1 },
+};
+// cada temporada habla un poco más rápido
+const SEASON_RATE = { 1: 0.92, 2: 1, 3: 1.05, 4: 1.1, 5: 1.15 };
 
 // ---------- Reproductor ----------
 async function play(ep, name) {
@@ -290,8 +355,9 @@ async function play(ep, name) {
       $("sub").classList.add("hidden");
       const best = +(localStorage.getItem("hc-peli-ep" + EPN) || 0); localStorage.setItem("hc-peli-ep" + EPN, Math.max(best, ST.stars));
       const c = $("card"); c.classList.remove("hidden");
-      c.innerHTML = `<p>${st.text}</p><h2>Continuará…</h2><h1>⭐ ${ST.stars}</h1><p style="font-style:normal;font-size:16px">Próximo: <b>${st.next}</b>${st.ep ? "" : " (todavía en producción)"}</p>
-        <div class="row"><button class="btn ghost" id="again">↺ Ver de nuevo</button>${st.ep ? `<a class="btn" href="pelicula.html?ep=${st.ep}">▶ ${st.next}</a>` : `<a class="btn" href="index.html">Volver al inicio</a>`}</div>`;
+      c.innerHTML = `<p>${st.text}</p><h2>Continuará…</h2><h1>⭐ ${ST.stars}</h1><p style="font-style:normal;font-size:16px">Próximo: <b>${st.next}</b>${EPS[EPN + 1] ? "" : " (todavía en producción)"}</p>
+        <p style="font-style:normal;font-size:15px">📚 ${srsCount()} frases en tu mazo de repaso</p>
+        <div class="row"><button class="btn ghost" id="again">↺ Ver de nuevo</button><a class="btn ghost" href="pelicula.html">☰ Episodios</a>${EPS[EPN + 1] ? `<a class="btn" href="pelicula.html?ep=${EPN + 1}">▶ ${st.next}</a>` : ""}</div>`;
       $("again").onclick = () => location.reload();
     }
   }
@@ -301,5 +367,61 @@ function applyEs() { document.body.classList.toggle("no-es", !ST.es); $("es-togg
 applyEs();
 new ResizeObserver(() => { const s = $("sub"); document.documentElement.style.setProperty("--subh", (s.classList.contains("hidden") ? 0 : s.offsetHeight) + "px"); }).observe($("sub"));
 new MutationObserver(() => { const s = $("sub"); document.documentElement.style.setProperty("--subh", (s.classList.contains("hidden") ? 0 : s.offsetHeight) + "px"); }).observe($("sub"), { attributes: true, attributeFilter: ["class"] });
-const EPN = EPS[+new URLSearchParams(location.search).get("ep")] ? +new URLSearchParams(location.search).get("ep") : 1;
-play(...EPS[EPN]);
+const EPN = +new URLSearchParams(location.search).get("ep") || 0;
+if (EPS[EPN]) { ST.rate = SEASON_RATE[EPS[EPN].season]; play(EPS[EPN].steps, `Episodio ${EPN} · ${EPS[EPN].name}`); }
+else menu();
+
+// ---------- Repaso espaciado (como Anki) ----------
+// Cada frase que contestás bien entra al mazo. Si acertás en el repaso, vuelve cada vez más tarde
+// (1, 3, 7, 14, 30, 60, 120 días). Si fallás, vuelve hoy mismo y empieza de nuevo.
+const SRS_KEY = "hc-srs", DAY = 864e5, GAPS = [0, 1, 3, 7, 14, 30, 60, 120];
+const srsLoad = () => { try { return JSON.parse(localStorage.getItem(SRS_KEY) || "{}"); } catch { return {}; } };
+const srsSave = (d) => localStorage.setItem(SRS_KEY, JSON.stringify(d));
+function srsAdd(en, es, firstTry) {
+  if (!en || !es) return; const d = srsLoad(), now = Date.now();
+  if (!d[en]) d[en] = { es, box: firstTry ? 1 : 0, due: now + (firstTry ? DAY : 0) };
+  else if (!firstTry) { d[en].box = 0; d[en].due = now; }
+  srsSave(d);
+}
+const srsDue = () => Object.entries(srsLoad()).filter(([, c]) => c.due <= Date.now());
+const srsCount = () => Object.keys(srsLoad()).length;
+async function review() {
+  $("ep").textContent = "Repaso del día";
+  const all = srsLoad(), queue = srsDue().sort(() => Math.random() - 0.5).slice(0, 20), ens = Object.keys(all), ess = ens.map((k) => all[k].es);
+  let ok = 0, n = 0;
+  while (queue.length) {
+    const [en, c] = queue.shift(), mode = n++ % 2;
+    const s = $("sub"); s.classList.remove("hidden");
+    const wrong = (pool, right) => [...new Set(pool.filter((x) => x !== right))].sort(() => Math.random() - 0.5).slice(0, 2);
+    const right = mode ? en : c.es, opts = [right, ...wrong(mode ? ens : ess, right)].sort(() => Math.random() - 0.5);
+    s.innerHTML = `<div class="who">🔁 Repaso · quedan ${queue.length + 1}<button title="Escuchar">🔊</button></div>
+      <div class="en">${mode ? `¿Cómo se dice “${esc(c.es)}”?` : "🔊 Escuchá: ¿qué significa?"}</div>
+      <div class="opts">${opts.map((o, i) => `<button class="opt" data-i="${i}"><b>${i + 1}</b><span>${esc(o)}</span></button>`).join("")}</div><div class="react"></div>`;
+    s.querySelector(".who button").onclick = () => speak(en);
+    if (!mode) speak(en);
+    const i = await new Promise((r) => { const key = (e) => { const k = parseInt(e.key); if (k >= 1 && k <= opts.length) { removeEventListener("keydown", key); r(k - 1); } }; addEventListener("keydown", key); s.querySelectorAll(".opt").forEach((b, j) => (b.onclick = () => { removeEventListener("keydown", key); r(j); })); });
+    const good = opts[i] === right, d = srsLoad(), card = d[en];
+    s.querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (opts[j] === right) b.classList.add("good"); else if (j === i) b.classList.add("bad"); });
+    if (good) { ok++; card.box = Math.min(card.box + 1, GAPS.length - 1); card.due = Date.now() + GAPS[card.box] * DAY; }
+    else { card.box = 0; card.due = Date.now(); queue.push([en, card]); }
+    srsSave(d);
+    s.querySelector(".react").innerHTML = `${good ? "¡Bien!" : "Ojo:"} <b>${esc(en)}</b> = ${esc(card.es)}`;
+    if (mode || !good) await speak(en); await wait(good ? 700 : 1800);
+  }
+  $("sub").classList.add("hidden");
+  localStorage.setItem("hc-srs-day", new Date().toISOString().slice(0, 10));
+  await card({ sub: "Repaso terminado", title: `✅ ${ok} de ${n}`, text: n ? "Las que acertaste vuelven en unos días; las que fallaste, mañana. Volvé todos los días: así se fijan para siempre." : "Hoy no tenés nada para repasar. ¡Mirá un episodio!" });
+  location.href = "pelicula.html";
+}
+
+// ---------- Menú de episodios ----------
+async function menu() {
+  $("ep").textContent = "La serie";
+  await setScene("calle-noche");
+  const due = srsDue().length, c = $("card"); c.classList.remove("hidden"); c.style.cursor = "default";
+  const eps = Object.entries(EPS).map(([k, e]) => { const st = localStorage.getItem("hc-peli-ep" + k); return `<a class="pick" href="pelicula.html?ep=${k}"><b>Episodio ${k}</b>${e.name}<small>${st ? `⭐ ${st}` : "Nuevo"}</small></a>`; }).join("");
+  c.innerHTML = `<h2>Hello City · Temporada 1</h2><h1>La serie</h1>
+    <div class="row" style="justify-content:center;margin:10px 0 6px">${due ? `<button class="btn" id="rev">🔁 Repaso del día (${due})</button>` : `<span style="opacity:.7">🔁 Repaso al día · ${srsCount()} frases en tu mazo</span>`}</div>
+    <div class="picks eps">${eps}</div><p style="font-style:normal;font-size:14px;opacity:.6">Más episodios y temporadas en producción.</p>`;
+  $("rev")?.addEventListener("click", () => { c.classList.add("hidden"); c.style.cursor = ""; vozReady.then(review); });
+}

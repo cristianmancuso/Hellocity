@@ -70,3 +70,6 @@ body.no-es #sub .es, body.no-es .opt small { display: none; }
   #sub { bottom: 5vh; padding: 12px; }
   #tip { top: 7vh; right: 4vw; }
 }
+#card .eps { flex-wrap: wrap; justify-content: center; max-width: 760px; }
+#card .eps .pick { text-decoration: none; min-width: 150px; font-size: 15px; }
+#card .eps .pick small { opacity: .7; }
