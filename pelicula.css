@@ -5,6 +5,8 @@ html, body { margin: 0; height: 100%; background: #0d0b14; color: #fff; font-fam
 #bg.kb { animation: kenburns 40s ease-in-out infinite alternate; }
 #stage.frozen #bg, #stage.frozen #actors { filter: saturate(.25) brightness(.55) blur(1px); }
 @keyframes kenburns { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.14) translate(-2%, -1%); } }
+.actor.pet { height: min(20vh, 30vw); }
+@media (max-width: 640px) { .actor.pet { height: min(15vh, 26vw); } }
 #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55)); }
 #stage::before, #stage::after { content: ""; position: absolute; left: 0; right: 0; height: 5vh; background: #000; z-index: 5; }
 #stage::before { top: 0; } #stage::after { bottom: 0; }

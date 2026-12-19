@@ -17,6 +17,8 @@ const CAST = {
   landlady: { name: "Mrs. Brown", img: "assets/personajes/nuevos/o0_4.png" },
   sam: { name: "Sam", img: "assets/personajes/sam.png" },
   lisa: { name: "Lisa", img: "assets/personajes/lisa.png" },
+  jake: { name: "Jake", img: "assets/personajes/jake.png" },
+  buddy: { name: "Buddy", img: "assets/personajes/buddy.png", pet: true },
   teacher: { name: "Ms. Johnson", img: "assets/personajes/johnson.png" },
   chico: { name: "Vos", img: "assets/jugador/cut/chico-hd.png" },
   chica: { name: "Vos", img: "assets/jugador/cut/chica-hd.png" },
@@ -58,7 +60,7 @@ async function frame(src, col = 1, row = 0) {
   return c;
 }
 async function enter(id, side = "right") {
-  const c = await frame(CAST[id].img); c.className = "actor";
+  const c = await frame(CAST[id].img); c.className = "actor" + (CAST[id].pet ? " pet" : "");
   const pos = { left: "8%", right: "62%", center: "36%" }[side];
   c.style.left = side === "left" ? "-30%" : "110%";
   $("actors").appendChild(c); ST.actors[id] = c;
@@ -234,8 +236,43 @@ const EP1 = [
     { en: "We is hungry.", es: "Nosotros es hambre. (incorrecto)", re: "We is? Remember WE ARE!" }] },
   { t: "ask", who: "lisa", en: "Oh, by the way, my neighbor Jake is sad. His dog is lost! He's on the corner.", es: "Ah, por cierto, mi vecino Jake está triste. ¡Su perro está perdido! Está en la esquina.", opts: [
     { en: "Oh no! I'll help him.", es: "¡Ay no! Lo voy a ayudar.", ok: true }] },
-  { t: "end", text: "Un perro perdido, un vecino desesperado y una ciudad que todavía no conocés…", next: "Episodio 2: Buddy" },
+  { t: "end", text: "Un perro perdido, un vecino desesperado y una ciudad que todavía no conocés…", next: "Episodio 2: Buddy", ep: 2 },
 ];
+
+// ---------- Episodio 2: Buddy ----------
+const EP2 = [
+  { t: "card", sub: "Hello City · Temporada 1", title: "Episodio 2: Buddy", text: "En la esquina, un chico mira para todos lados. Está a punto de llorar." },
+  { t: "scene", room: "calle-dia" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "jake", side: "right" },
+  { t: "ask", who: "jake", en: "My dog Buddy is lost! He's small and brown. Are you a detective?", es: "¡Mi perro Buddy está perdido! Es chiquito y marrón. ¿Sos detective?", opts: [
+    { en: "No, I'm not. But I can help you!", es: "No, no soy. ¡Pero te puedo ayudar!", ok: true },
+    { en: "Yes, I'm a dinosaur detective.", es: "Sí, soy un detective dinosaurio.", re: "A DINOSAUR detective?! That's so cool... but please help me!" },
+    { en: "Dogs are blue.", es: "Los perros son azules.", re: "Blue?! No! Buddy is BROWN!" }] },
+  { t: "tip", title: "Describir: small, big, brown…", text: "En inglés el adjetivo va <b>antes</b> del sustantivo: <b>a small dog</b>, <b>a brown dog</b>. Y no cambia en plural: <b>small dogs</b>, nunca <i>smalls dogs</i>.", ex: [["He's small and brown.", "Es chiquito y marrón."], ["A small brown dog.", "Un perro chiquito y marrón."]] },
+  { t: "challenge", who: "jake", en: "My dog Buddy is lost! He's small and brown. Are you a detective?", q: "¿Cómo es Buddy?", opts: ["Grande y negro", "Chiquito y marrón", "Chiquito y blanco"], a: 1 },
+  { t: "ask", who: "jake", en: "Thank you! I think he's in the park, in the south of the neighborhood.", es: "¡Gracias! Creo que está en el parque, en el sur del barrio.", opts: [
+    { en: "Okay, I'll find him!", es: "¡Bueno, lo voy a encontrar!", ok: true }] },
+  { t: "card", text: "Cruzás el barrio corriendo. El parque está lleno de árboles… y en un banco, algo marrón tiembla." },
+  { t: "scene", room: "parque" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "buddy", side: "right" },
+  { t: "ask", who: "buddy", en: "Woof! Woof!", es: "¡Guau! ¡Guau!", opts: [
+    { en: "Hey, buddy!", es: "¡Ey, amiguito!", ok: true }] },
+  { t: "ask", who: "buddy", en: "Woof... Buddy looks scared", es: "Guau… Buddy parece asustado", opts: [
+    { en: "Come here, Buddy! Good boy!", es: "¡Vení, Buddy! ¡Buen chico!", ok: true },
+    { en: "Go away!", es: "¡Andate!", re: "Buddy runs in a circle and sits down again." },
+    { en: "Sit down, please.", es: "Sentate, por favor.", re: "Buddy is already sitting! You need him to COME!" }] },
+  { t: "tip", title: "Órdenes: Come here! Sit!", text: "Para dar una orden o pedir algo se usa el verbo solo, sin <i>you</i>: <b>Come here!</b>, <b>Sit down!</b>, <b>Go away!</b> Agregá <b>please</b> para que suene amable.", ex: [["Come here, Buddy! Good boy!", "¡Vení, Buddy! ¡Buen chico!"], ["Sit down, please.", "Sentate, por favor."], ["Go away!", "¡Andate!"]] },
+  { t: "ask", who: "buddy", en: "Woof! Buddy wags his tail", es: "¡Guau! Buddy mueve la cola", opts: [
+    { en: "Good boy!", es: "¡Buen chico!", ok: true }] },
+  { t: "card", text: "Con Buddy en brazos, volvés a la esquina. Jake te ve llegar y pega un grito." },
+  { t: "scene", room: "calle-dia" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "jake", side: "right" },
+  { t: "ask", who: "jake", en: "BUDDY! You found him! Is he okay?", es: "¡BUDDY! ¡Lo encontraste! ¿Está bien?", opts: [
+    { en: "Yes, he is. He's happy!", es: "Sí, está bien. ¡Está contento!", ok: true },
+    { en: "No, he's a cat now.", es: "No, ahora es un gato.", re: "WHAT?! ...Oh, you're joking! Ha ha!" }] },
+  { t: "ask", who: "jake", en: "You're the best! Here's five dollars from my piggy bank!", es: "¡Sos lo más! ¡Acá tenés cinco dólares de mi alcancía!", opts: [
+    { en: "Thanks, Jake!", es: "¡Gracias, Jake!", ok: true }] },
+  { t: "line", who: "jake", en: "Buddy and I are so happy!", es: "¡Buddy y yo estamos muy contentos!" },
+  { t: "end", text: "Cinco dólares, un amigo nuevo y una heladera vacía. Mañana toca ir al supermercado…", next: "Episodio 3: Compras" },
+];
+const EPS = { 1: [EP1, "Episodio 1 · Llegada"], 2: [EP2, "Episodio 2 · Buddy"] };
 
 // ---------- Reproductor ----------
 async function play(ep, name) {
@@ -251,10 +288,10 @@ async function play(ep, name) {
     else if (st.t === "tip") await tip(st);
     else if (st.t === "end") {
       $("sub").classList.add("hidden");
-      const best = +(localStorage.getItem("hc-peli-ep1") || 0); localStorage.setItem("hc-peli-ep1", Math.max(best, ST.stars));
+      const best = +(localStorage.getItem("hc-peli-ep" + EPN) || 0); localStorage.setItem("hc-peli-ep" + EPN, Math.max(best, ST.stars));
       const c = $("card"); c.classList.remove("hidden");
-      c.innerHTML = `<p>${st.text}</p><h2>Continuará…</h2><h1>⭐ ${ST.stars}</h1><p style="font-style:normal;font-size:16px">Próximo: <b>${st.next}</b> (todavía en producción)</p>
-        <div class="row"><button class="btn ghost" id="again">↺ Ver de nuevo</button><a class="btn" href="index.html">Volver al inicio</a></div>`;
+      c.innerHTML = `<p>${st.text}</p><h2>Continuará…</h2><h1>⭐ ${ST.stars}</h1><p style="font-style:normal;font-size:16px">Próximo: <b>${st.next}</b>${st.ep ? "" : " (todavía en producción)"}</p>
+        <div class="row"><button class="btn ghost" id="again">↺ Ver de nuevo</button>${st.ep ? `<a class="btn" href="pelicula.html?ep=${st.ep}">▶ ${st.next}</a>` : `<a class="btn" href="index.html">Volver al inicio</a>`}</div>`;
       $("again").onclick = () => location.reload();
     }
   }
@@ -264,4 +301,5 @@ function applyEs() { document.body.classList.toggle("no-es", !ST.es); $("es-togg
 applyEs();
 new ResizeObserver(() => { const s = $("sub"); document.documentElement.style.setProperty("--subh", (s.classList.contains("hidden") ? 0 : s.offsetHeight) + "px"); }).observe($("sub"));
 new MutationObserver(() => { const s = $("sub"); document.documentElement.style.setProperty("--subh", (s.classList.contains("hidden") ? 0 : s.offsetHeight) + "px"); }).observe($("sub"), { attributes: true, attributeFilter: ["class"] });
-play(EP1, "Episodio 1 · Llegada");
+const EPN = EPS[+new URLSearchParams(location.search).get("ep")] ? +new URLSearchParams(location.search).get("ep") : 1;
+play(...EPS[EPN]);
