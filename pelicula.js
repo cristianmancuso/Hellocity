@@ -45,9 +45,9 @@ function speak(text) {
 const ST = { stars: 0, es: localStorage.getItem("hc-peli-es") !== "0", me: localStorage.getItem("hc-peli-me") || "", actors: {} };
 const bg = $("bg"), bgx = bg.getContext("2d");
 async function setScene(room) {
-  const im = await load(SHEET), r = ROOMS[room];
+  const serie = !ROOMS[room], im = await load(serie ? `assets/serie/${room}.webp` : SHEET), r = serie ? [0, 0, im.width, im.height] : ROOMS[room];
   bg.classList.remove("kb"); void bg.offsetWidth;
-  bgx.imageSmoothingEnabled = false; bg.width = r[2] * 2; bg.height = r[3] * 2;
+  bgx.imageSmoothingEnabled = !serie; const k = serie ? 1 : 2; bg.width = r[2] * k; bg.height = r[3] * k;
   bgx.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, bg.width, bg.height);
   bg.classList.add("kb");
   Object.keys(ST.actors).forEach(leave);
@@ -176,12 +176,15 @@ async function chooseMe() {
 // ---------- Episodio 1: Llegada ----------
 const EP1 = [
   { t: "card", sub: "Hello City · Temporada 1", title: "Episodio 1: Llegada", text: "Un avión, una valija y cero amigos. Hoy empieza tu vida en Estados Unidos." },
+  { t: "scene", room: "aeropuerto" }, { t: "enter", id: "me", side: "center" },
+  { t: "line", who: "me", en: "Hello, America!", es: "¡Hola, Estados Unidos!" },
   { t: "card", text: "Primera parada: el edificio donde vas a vivir. La dueña te está esperando en la entrada…" },
-  { t: "scene", room: "lobby" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "landlady", side: "right" },
+  { t: "scene", room: "hall" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "landlady", side: "right" },
   { t: "ask", who: "landlady", en: "Hi! You must be the new tenant. I'm Mrs. Brown, the landlady.", es: "¡Hola! Vos debés ser el nuevo inquilino. Soy la señora Brown, la dueña.", opts: [
     { en: "Yes! Nice to meet you, Mrs. Brown.", es: "¡Sí! Encantado, señora Brown.", ok: true },
     { en: "Yes, I am the kitchen.", es: "Sí, soy la cocina.", re: "The kitchen?! Ha ha! You're the TENANT!" }] },
   { t: "tip", title: "Presentarte", text: "Cuando conocés a alguien, lo más natural es <b>Nice to meet you!</b> (¡Encantado!). Para decir tu nombre: <b>I'm</b> + tu nombre.", ex: [["Nice to meet you!", "¡Encantado/a!"], ["I'm Alex.", "Soy Alex."], ["Nice to meet you, too!", "¡Igualmente!"]] },
+  { t: "scene", room: "living" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "landlady", side: "right" },
   { t: "ask", who: "landlady", en: "This is the living room. And where do you cook?", es: "Este es el living. ¿Y dónde cocinás?", opts: [
     { en: "In the kitchen.", es: "En la cocina.", ok: true },
     { en: "In the bathroom.", es: "En el baño.", re: "In the BATHROOM?! No, no, no!" },
@@ -196,7 +199,7 @@ const EP1 = [
   { t: "line", who: "landlady", en: "You did great! Thank you so much!", es: "¡Lo hiciste genial! ¡Muchas gracias!" },
 
   { t: "card", text: "A la mañana siguiente… El jet lag no perdona. Necesitás café. Mucho café." },
-  { t: "scene", room: "coffee" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "sam", side: "right" },
+  { t: "scene", room: "cafe" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "sam", side: "right" },
   { t: "ask", who: "sam", en: "Hi! What can I get for you?", es: "¡Hola! ¿Qué te sirvo?", opts: [
     { en: "Can I get a coffee, please?", es: "¿Me das un café, por favor?", ok: true },
     { en: "Coffee! Now!", es: "¡Café! ¡Ya!", re: "Whoa, whoa! Say please, my friend!" },
@@ -216,7 +219,7 @@ const EP1 = [
     { en: "Thanks, you too!", es: "¡Gracias, vos también!", ok: true }] },
 
   { t: "card", text: "Con el café en la mano volvés al edificio. En el pasillo, alguien te saluda con una sonrisa enorme…" },
-  { t: "scene", room: "lobby" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "lisa", side: "right" },
+  { t: "scene", room: "hall" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "lisa", side: "right" },
   { t: "ask", who: "lisa", en: "Hi! I'm Lisa, your new neighbor. Are you a student?", es: "¡Hola! Soy Lisa, tu nueva vecina. ¿Sos estudiante?", opts: [
     { en: "Yes, I am. I'm a student at the Language School.", es: "Sí, lo soy. Soy estudiante en la Escuela de Idiomas.", ok: true },
     { en: "Yes, I is.", es: "Sí, yo es. (incorrecto)", re: "Hmm... I is? Remember I AM!" },
