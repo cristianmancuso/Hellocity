@@ -231,16 +231,13 @@ function renderPron(msg = "") {
     <p class="d-say">“${en}”</p><p class="es">${es}</p><button id="pr-hear" class="mini">🔊 Escuchar</button> <button id="pr-mic">🎤 Decilo</button><p id="pr-msg">${msg}</p>`);
   $("pop-ok").textContent = "Salir"; $("pr-hear").onclick = () => say(en, { pitch: 1, rate: 0.85 });
   $("pr-mic").onclick = () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR(); r.lang = "en-US"; r.maxAlternatives = 3;
-    $("pr-msg").textContent = "🎙️ Escuchando..."; $("pr-mic").disabled = true;
-    r.onresult = (e) => {
-      const heard = [...e.results[0]].map((a) => a.transcript), best = Math.max(...heard.map((h) => similarity(h, en))), good = best >= 0.75;
+    $("pr-msg").textContent = "Escuchando…";
+    microphone.listen($("pr-mic"), heard => {
+      const best = Math.max(...heard.map((h) => similarity(h, en))), good = best >= 0.75;
       if (good) { PRN.score++; sfx.ok(); } else sfx.bad();
-      const note = `${good ? "✅ ¡Muy bien!" : "❌ Casi..."} Escuché: “${heard[0]}”`;
+      const note = `${good ? "✅ ¡Muy bien!" : "❌ Casi..."} Escuché: “${heard[0].replaceAll("&", "&amp;").replaceAll("<", "&lt;")}”`;
       if (PRN.i < 4) { PRN.i++; renderPron(note); } else finishPron(note);
-    };
-    r.onerror = () => { $("pr-msg").textContent = "No te escuché. Probá de nuevo."; $("pr-mic").disabled = false; };
-    r.start();
+    }, msg => { $("pr-msg").textContent = msg; });
   };
 }
 function finishPron(note) {

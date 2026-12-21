@@ -465,7 +465,7 @@ NPCS.push(...FUN_NPCS4);
 const VF = /Aria|Jenny|Michelle|Emma|Ava|Ana|Sonia|Libby|Zira|Samantha|Female|Google US English/i;
 const VM = /Guy|Christopher|Eric|Roger|Steffan|Andrew|Brian|Ryan|David|Mark|Male|Daniel|Alex/i;
 function voiceScore(v) { return (/Natural|Online|Neural/i.test(v.name) ? 100 : 0) + (/Google/i.test(v.name) ? 50 : 0) + (v.lang === "en-US" ? 10 : v.lang.startsWith("en") ? 5 : -999); }
-function enVoices() { return speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en")).sort((a, b) => voiceScore(b) - voiceScore(a)); }
+function enVoices() { return (window.speechSynthesis?.getVoices() || []).filter((v) => v.lang.startsWith("en")).sort((a, b) => voiceScore(b) - voiceScore(a)); }
 pickVoice = function () { const vs = enVoices(); VOICE = vs.find((v) => v.name === S.voiceName) || vs[0] || null; };
 if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 const VCACHE = new Map();
@@ -491,10 +491,13 @@ say = function (text, voice = {}, queue = false) {
 function openVoices() {
   const vs = enVoices(), good = vs.some((v) => voiceScore(v) >= 100);
   quizBox(`<div class="l-head"><span>🔊 VOCES</span><span>${vs.length} voces en inglés</span></div>
+    <button id="mic-test">🎤 Probar micrófono</button> <meter id="mic-level" aria-label="Nivel del micrófono" min="0" max="1" value="0"></meter>
+    <p class="small" id="mic-status" role="status">La prueba mide el sonido durante 5 segundos. No guarda ni envía audio.</p>
     ${good ? "<p>✅ Tenés voces naturales instaladas.</p>" : "<p class='why'>⚠️ Este navegador solo tiene voces robóticas. Abrí el juego en <b>Microsoft Edge</b> para tener voces naturales gratis (Aria, Jenny, Guy…), o en <b>Chrome</b> para la voz de Google.</p>"}
     <p><label><input type="radio" name="vz" value="" ${!S.voiceName ? "checked" : ""}> 🎭 Automático: una voz distinta para cada personaje</label></p>
     ${vs.map((v) => `<p><label><input type="radio" name="vz" value="${v.name}" ${S.voiceName === v.name ? "checked" : ""}> ${v.name}${voiceScore(v) >= 100 ? " ⭐" : ""}</label> <button class="mini" data-v="${v.name}">▶</button></p>`).join("")}
     <button id="qz-exit">Listo</button>`);
+  $("mic-test").onclick = () => microphone.check($("mic-test"), $("mic-level"), $("mic-status"));
   QZ = { mode: "voices" }; $("qz-exit").onclick = closeQuiz;
   $("quizbox").querySelectorAll("input[name=vz]").forEach((r) => (r.onchange = () => { S.voiceName = r.value || undefined; pickVoice(); VCACHE.clear(); save(); say("Hi! Welcome to Hello City. How are you today?"); }));
   $("quizbox").querySelectorAll("button[data-v]").forEach((b) => (b.onclick = () => { const u = new SpeechSynthesisUtterance("Hi! Welcome to Hello City. How are you today?"); u.voice = vs.find((v) => v.name === b.dataset.v); u.lang = "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u); }));

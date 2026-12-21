@@ -372,7 +372,8 @@ function closeDialog() {
 }
 function showNode(id) {
   stopListening();
-  const npc = DLG.npc, node = npc.nodes[id];
+  // Las conversaciones diarias pueden reemplazar nodes durante la partida.
+  const npc = DLG.npc, node = npc.missionNodes?.[id] ?? npc.nodes[id];
   DLG.node = node; DLG.opts = [...node.options].sort(() => Math.random() - 0.5); DLG.locked = false;
   say(node.say, npc.voice, true);
   const pics = node.pics ? `<div class="pics">${Array.from({ length: node.pics[1] }, () => `<img src="${portrait(ITEM_SPR[node.pics[0]], 5, "#c9d2dc")}">`).join("")}</div>` : "";
@@ -438,46 +439,20 @@ function choose(i) {
 // reconocimiento de voz
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9' ]/g, " ").split(/\s+/).filter(Boolean);
 function similarity(a, b) { const A = norm(a), B = new Set(norm(b)); if (!A.length) return 0; return A.filter((w) => B.has(w)).length / Math.max(A.length, B.size); }
-let activeRecognition = null;
-function stopListening() {
-  if (!activeRecognition) return;
-  const recognition = activeRecognition;
-  activeRecognition = null;
-  recognition.abort();
-  $("d-mic").textContent = "🎤 Responder hablando";
-}
+function stopListening() { microphone.stop(); }
 function listen() {
   if (!DLG || DLG.locked) return;
-  if (activeRecognition) { stopListening(); return; }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return toast("🎤 Tu navegador no tiene reconocimiento de voz. Probá con Chrome o Edge.");
-  const r = new SR(); r.lang = "en-US"; r.maxAlternatives = 3;
-  const dialog = DLG, node = dialog.node, mic = $("d-mic");
-  const current = () => activeRecognition === r && DLG === dialog && DLG.node === node;
-  const finish = () => {
-    if (!current()) return;
-    activeRecognition = null;
-    mic.textContent = "🎤 Responder hablando";
-  };
-  r.onresult = (e) => {
-    if (!current()) return;
-    const heard = Array.from(e.results[0], (a) => a.transcript);
-    let best = -1, bs = 0;
-    dialog.opts.forEach((o, i) => heard.forEach((h) => { const s = similarity(o.en, h); if (s > bs) { bs = s; best = i; } }));
-    finish();
-    toast(""); $("toast").textContent = `🎤 Escuché: “${heard[0]}”`;
-    if (best >= 0 && bs >= 0.5) choose(best); else toast("🎤 No te entendí bien. ¡Probá de nuevo o elegí con el número!");
-  };
-  r.onerror = ({ error }) => {
-    if (!current()) return;
-    finish();
-    toast(error === "not-allowed" ? "🎤 Habilitá el micrófono en el navegador o elegí una opción." : "🎤 No pude escucharte. Podés volver a intentar o elegir una opción.");
-  };
-  r.onend = finish;
-  window.speechSynthesis?.cancel();
-  activeRecognition = r;
-  mic.textContent = "🎤 Escuchando… Tocá para cancelar";
-  try { r.start(); } catch { finish(); toast("🎤 No pude iniciar el micrófono. Podés elegir una opción."); }
+  const mic = $("d-mic");
+  if (mic.classList.contains("listening")) return stopListening();
+  microphone.listen(mic, heard => {
+    const ranked = DLG.opts.map((o, i) => ({
+      i, score: Math.max(...heard.map(h => similarity(o.en, h)))
+    })).sort((a, b) => b.score - a.score);
+    if (ranked[0]?.score >= 0.5 && ranked[0].score > (ranked[1]?.score || 0)) {
+      toast(""); $("toast").textContent = `🎤 Escuché “${heard[0]}”`;
+      choose(ranked[0].i);
+    } else toast("🎤 No distinguí la respuesta. Probá otra vez o elegí una opción.");
+  }, msg => toast("🎤 " + msg));
 }
 
 // ---------- Recompensas ----------
@@ -513,7 +488,7 @@ function celebrate(small) {
 let toastT;
 function toast(msg, ms = 3200) { const t = $("toast"); t.innerHTML = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), ms); }
 function popup(html) { busy = "popup"; $("popup").innerHTML = html + `<button id="pop-ok">¡Genial! (ESPACIO)</button>`; $("popup").classList.remove("hidden"); $("pop-ok").onclick = closePopup; }
-function closePopup() { $("popup").classList.add("hidden"); busy = null; }
+function closePopup() { microphone.stop(); $("popup").classList.add("hidden"); busy = null; }
 function toggleSubs() { S.subs = !S.subs; save(); hud(); toast(S.subs ? "💬 Subtítulos en español: ON" : "🎓 Modo experto: subtítulos OFF · ¡XP x1.5! (click en una frase para espiar)"); }
 
 // ---------- Lecciones ----------
@@ -599,7 +574,7 @@ function showPending() { if (pendingPopups.length && !busy) popup(pendingPopups.
 // ---------- Paneles ----------
 function openPanel(kind) {
   busy = "panel"; const p = $("panel"); let h = "";
-  if (kind === "quests") h = `<h2>📋 MISIONES</h2><ul class="quests">${QUESTS.map((q) => `<li class="${q.done(S) ? "done" : ""}">${q.done(S) ? "✅" : "⬜"} ${q.text}</li>`).join("")}</ul>`;
+  if (kind === "quests") h = missionPanel();
   if (kind === "dict") { const ph = Object.entries(S.phrases); h = `<h2>📖 FRASES APRENDIDAS (${ph.length})</h2><p class="small">Click para escuchar</p><div class="ex">${ph.map(([en, es]) => `<div class="ex-row say" data-en="${en.replace(/"/g, "&quot;")}"><button class="mini">🔊</button><b>${en}</b><span>${es}</span></div>`).join("") || "<p>Todavía nada… ¡andá a charlar!</p>"}</div>`; }
   if (kind === "medals") h = `<h2>🏅 LOGROS</h2><div class="medals">${LESSONS.map((l) => `<div class="m ${lessonDone(S, l.id) ? "" : "off"}"><span>${l.medal}</span>${l.medalName}</div>`).join("")}</div>
     <p>Nivel <b>${S.level}</b> · Mejor racha: <b>🔥${S.best}</b> · Frases: <b>${Object.keys(S.phrases).length}</b></p>
@@ -612,8 +587,10 @@ function openPanel(kind) {
 function closePanel() { $("panel").classList.add("hidden"); busy = null; }
 function showDiploma() {
   closeDialog();
-  popup(`<div class="diploma"><h2>🎓 DIPLOMA</h2><p>The City certifies that</p><h1>ALEX</h1><p>speaks American English! 🇺🇸</p>
-    <p class="small">Nivel ${S.level} · ${Object.keys(S.phrases).length} frases · ${LESSONS.length} medallas</p><div class="medal">${LESSONS.map((l) => l.medal).join(" ")}</div></div>`);
+  const earned = LESSONS.filter(l => lessonDone(S, l.id));
+  popup(`<div class="diploma"><h2>🎓 DIPLOMA DE LA CIUDAD</h2><h1></h1><p>¡Ayudaste a los vecinos de Hello City!</p>
+    <p class="small">${Object.keys(S.phrases).length} frases · ${earned.length} medallas</p><div class="medal">${earned.map(l => l.medal).join(" ")}</div></div>`);
+  $("popup").querySelector("h1").textContent = pname();
 }
 
 // ---------- HUD ----------

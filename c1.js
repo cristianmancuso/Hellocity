@@ -142,9 +142,7 @@ C1_MISSIONS.forEach((m) => {
     S.c1 = { ...(S.c1 || {}), [m.id]: true }; S.money += m.money; m.vocab.forEach(([en, es]) => (S.phrases[en] = es)); save(); hud();
     setTimeout(() => questDone(`${m.icon} ¡Misión C1 completa: ${m.place}! +$${m.money}`), 400);
   })] };
-  const d = Object.getOwnPropertyDescriptor(npc, "nodes");
-  if (d && d.get) Object.defineProperty(npc, "nodes", { configurable: true, get() { return Object.assign(d.get.call(npc), mine); } });
-  else Object.assign(npc.nodes, mine);
+  npc.missionNodes = { ...npc.missionNodes, ...mine };
   const st = npc.start, hn = npc.hasNew;
   npc.start = (s) => (c1MissionNow(npc.id) ? (s.hist?.["voc_" + chap.id] ? "c1_0" : "c1_hi") : st(s));
   npc.hasNew = (s) => !!c1MissionNow(npc.id) || (hn ? hn(s) : false);
@@ -239,17 +237,16 @@ function openAIChat() {
     </div></div>`;
   document.body.appendChild(box);
   AIC = { msgs: [], who: "barista" };
-  const close = () => { box.remove(); busy = null; AIC = null; speechSynthesis.cancel(); };
+  const close = () => { microphone.stop(); box.remove(); busy = null; AIC = null; speechSynthesis.cancel(); };
   $("ai-x").onclick = close;
   $("ai-save").onclick = () => { const v = $("ai-key").value.trim(); if (!v) return; localStorage.setItem(AI_KEY, v); $("ai-setup").style.display = "none"; $("ai-main").style.display = ""; aiStart(); };
   $("ai-forget").onclick = () => { localStorage.removeItem(AI_KEY); close(); toast("Clave borrada de este dispositivo."); };
   $("ai-who").onchange = (e) => { AIC.who = e.target.value; AIC.msgs = []; $("ai-log").innerHTML = ""; aiStart(); };
   $("ai-send").onclick = aiSend;
   $("ai-in").onkeydown = (e) => { if (e.key === "Enter") aiSend(); e.stopPropagation(); };
-  $("ai-mic").onclick = () => {
-    const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return toast("Tu navegador no permite dictar. Escribí la respuesta.");
-    const r = new R(); r.lang = "en-US"; r.onresult = (e) => { $("ai-in").value = e.results[0][0].transcript; aiSend(); }; r.start();
-  };
+  $("ai-mic").onclick = () => microphone.listen($("ai-mic"), ([text]) => {
+    $("ai-in").value = text; aiSend();
+  }, msg => { $("ai-in").placeholder = msg; aiLine("fix", msg); });
   if (key) aiStart();
 }
 function aiLine(who, html, cls = "") { const d = document.createElement("div"); d.className = "ai-msg " + who + " " + cls; d.innerHTML = html; $("ai-log").appendChild(d); $("ai-log").scrollTop = 1e9; return d; }

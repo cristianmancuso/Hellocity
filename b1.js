@@ -153,10 +153,7 @@ B1_MISSIONS.forEach((m) => {
     setTimeout(() => questDone(`${m.icon} ¡Misión B1 completa: ${m.place}! +$${m.money}`), 400);
   })] };
   const st = npc.start, hn = npc.hasNew;
-  // algunos personajes rearman sus diálogos; los de la misión se agregan justo al hablar
-  const d = Object.getOwnPropertyDescriptor(npc, "nodes");
-  if (d && d.get) Object.defineProperty(npc, "nodes", { configurable: true, get() { return Object.assign(d.get.call(npc), mine); } });
-  else Object.assign(npc.nodes, mine);
+  npc.missionNodes = { ...npc.missionNodes, ...mine };
   npc.start = (s) => (b1MissionNow(npc.id) ? (s.hist?.["voc_" + chap.id] ? "b1_0" : "b1_hi") : st(s));
   npc.hasNew = (s) => !!b1MissionNow(npc.id) || (hn ? hn(s) : false);
 });

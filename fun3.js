@@ -50,7 +50,7 @@ function quizBox(html) {
   if (!el) { el = document.createElement("div"); el.id = "quizbox"; $("screen").appendChild(el); }
   el.innerHTML = html; el.classList.remove("hidden"); el.scrollTop = 0; busy = "quiz";
 }
-function closeQuiz() { $("quizbox")?.classList.add("hidden"); busy = null; QZ = null; save(); hud(); showPending(); }
+function closeQuiz() { microphone.stop(); $("quizbox")?.classList.add("hidden"); busy = null; QZ = null; save(); hud(); showPending(); }
 function runQuiz(title, items, onEnd) { QZ = { title, items, i: 0, ok: 0, onEnd }; showQ(); }
 function modeFor(it) {
   if (it.mode) return it.mode;
@@ -406,7 +406,12 @@ function openMyEnglish() {
     <div><h2>📓 Cuaderno de errores</h2>${book}</div></div><button id="qz-exit" class="link">Cerrar</button>`);
   $("qz-exit").onclick = closeQuiz;
   $("me-review").onclick = () => { closeQuiz(); openReview(); };
-  $("me-exam").onclick = () => { closeQuiz(); openExam(); };
+  const exam = $("me-exam");
+  if (!levelTarget()) exam.hidden = true;
+  else if (!levelReady(levelTarget())) {
+    exam.disabled = true;
+    exam.textContent = "🔒 Completá los requisitos para rendir " + levelTarget().id;
+  } else exam.onclick = () => { closeQuiz(); openExam(); };
 }
 
 // ---------- Botones, teclas y HUD ----------

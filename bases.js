@@ -48,7 +48,12 @@ function openBases() {
   quizBox(`<div class="bases"><div class="l-head"><span>🎒 Campamento de bases · paso ${k + 1} de ${BASES.length}</span><span>con Ms. Johnson</span></div>
     <div class="bases-dots">${BASES.map((_, i) => `<i class="${i < k ? "done" : i === k ? "now" : ""}"></i>`).join("")}</div>
     <h2>${b.icon} ${b.title}</h2><p class="bases-intro">${b.intro}</p><div class="bases-list">${rows}</div>
-    <button id="bases-go">${b.review ? "Empezar el repaso ▶" : "¡Entendido! Practicar ▶"}</button></div>`);
+    <button id="bases-go">${b.review ? "Empezar el repaso ▶" : "¡Entendido! Practicar ▶"}</button>
+    <button id="bases-later" class="link">Salir a la ciudad y seguir después</button></div>`);
+  $("bases-later").onclick = () => {
+    closeQuiz();
+    toast("Hablá con Ms. Johnson en la escuela para continuar.", 4000);
+  };
   $("quizbox").querySelectorAll(".bases-say").forEach((x) => (x.onclick = () => say(items[+x.dataset.i][0], { rate: 0.75 })));
   if (!b.review) say(items.map((i) => i[0]).join(". "), { rate: 0.8 });
   $("bases-go").focus();

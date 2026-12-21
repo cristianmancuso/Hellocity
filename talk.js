@@ -80,16 +80,25 @@ function openTalk() {
       <button class="mini" id="tk-back">← Otras charlas</button>
     </div></div>`;
   document.body.appendChild(box);
-  const close = () => { box.remove(); busy = null; TK = null; speechSynthesis.cancel(); };
+  const escape = e => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    close();
+  };
+  const close = () => {
+    removeEventListener("keydown", escape, true);
+    microphone.stop(); box.remove(); busy = null; TK = null; window.speechSynthesis?.cancel();
+    $("btn-menu").focus();
+  };
+  addEventListener("keydown", escape, true);
   $("tk-x").onclick = close;
   box.querySelectorAll(".tk-item").forEach((b) => b.onclick = () => talkStart(b.dataset.id));
   $("tk-back").onclick = () => { close(); openTalk(); };
   $("ai-send").onclick = () => talkAnswer($("ai-in").value);
   $("ai-in").onkeydown = (e) => { if (e.key === "Enter") talkAnswer($("ai-in").value); e.stopPropagation(); };
-  $("ai-mic").onclick = () => {
-    const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return toast("Tu navegador no permite dictar. Escribí la respuesta.");
-    const r = new R(); r.lang = "en-US"; r.onresult = (e) => talkAnswer(e.results[0][0].transcript); r.start();
-  };
+  $("ai-mic").onclick = () => microphone.listen($("ai-mic"), ([text]) => {
+    talkAnswer(text);
+  }, msg => { $("ai-in").placeholder = msg; aiLine("fix", msg); });
 }
 function talkSpeak(t) { if (typeof say === "function") say(t); else { const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; speechSynthesis.speak(u); } }
 function talkStart(id) {
@@ -110,6 +119,7 @@ function talkSuggest(turn) {
 }
 function talkAnswer(raw) {
   if (!TK || !raw.trim()) return;
+  microphone.stop();
   const turn = TK.t.turns[TK.i]; $("ai-in").value = "";
   aiLine("me", aiEsc(raw.trim()));
   const n = talkNorm(raw);

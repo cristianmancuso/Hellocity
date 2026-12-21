@@ -65,6 +65,7 @@ function scorePronunciation(expected, heard) {
 
 // ---------- Pantalla de inicio ----------
 function renderHome() {
+  microphone.stop();
   speechSynthesis?.cancel();
   $app.innerHTML = "";
   const reviewCount = state.mistakes.length;
@@ -289,27 +290,20 @@ const RENDER = {
     $app.append(el);
     const mic = el.querySelector(".mic"), heard = el.querySelector(".heard");
     let tries = 0;
-    el.querySelector("#skip").onclick = () => done(null);
+    el.querySelector("#skip").onclick = () => { microphone.stop(); done(null); };
 
     mic.onclick = () => {
-      const rec = new Recognition();
-      rec.lang = "en-US"; rec.maxAlternatives = 5; rec.interimResults = false;
-      mic.classList.add("listening"); heard.textContent = "Escuchando…";
-      rec.onresult = (e) => {
-        // tomamos la alternativa que mejor coincide
-        const alts = [...e.results[0]].map((a) => a.transcript);
+      heard.textContent = "Escuchando…";
+      microphone.listen(mic, alts => {
         const best = alts.map((a) => ({ a, ...scorePronunciation(text, a) })).sort((x, y) => y.score - x.score)[0];
         tries++;
         heard.innerHTML = best.marks.map((m) => `<span class="${m.ok ? "ok" : "bad"}">${m.w}</span>`).join(" ")
-          + `<div class="muted" style="font-size:15px">Entendí: "${best.a}" · ${Math.round(best.score * 100)}%</div>`;
+          + `<div class="muted" style="font-size:15px">Entendí: "${best.a.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}" · ${Math.round(best.score * 100)}%</div>`;
         if (best.score >= 0.75 || tries >= 3) mic.disabled = true;
         if (best.score >= 0.75) done(true);
         else if (tries >= 3) done(false,"Seguí practicando esta, la vamos a repasar 💪");
         else { el.classList.add("shake"); setTimeout(() => el.classList.remove("shake"), 400); }
-      };
-      rec.onerror = (e) => { heard.textContent = e.error === "not-allowed" ? "Permití el micrófono en el navegador 🙏" : "No te escuché, probá de nuevo"; };
-      rec.onend = () => mic.classList.remove("listening");
-      rec.start();
+      }, msg => { heard.textContent = msg; });
     };
   },
 };

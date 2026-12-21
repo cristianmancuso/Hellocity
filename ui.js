@@ -15,6 +15,12 @@ const UI_MAIN = [["btn-quests", "Misiones"], ["btn-dict", "Cuaderno"], ["btn-rev
     tog.setAttribute("aria-expanded", open);
   };
   setMenu(false);
+  bar.addEventListener("click", (e) => {
+    if (!busy || !e.target.closest("button, .ui-row") || e.target.closest("#btn-menu, .foot")) return;
+    e.stopPropagation();
+    setMenu(false);
+    toast("Cerrá la actividad actual para usar este botón.", 2600);
+  }, true);
   tog.onclick = (e) => { e.stopPropagation(); setMenu(menu.classList.contains("hidden")); };
   const mainIds = UI_MAIN.map((m) => m[0]);
   [...bar.querySelectorAll("button")].forEach((b) => {

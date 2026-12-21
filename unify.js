@@ -13,5 +13,36 @@ const _hudUnify = hud;
 hud = function () { syncEng(); return _hudUnify.apply(this, arguments); };
 const _showNodeUnify = showNode;
 showNode = function (id) { syncEng(); return _showNodeUnify(id); };
-$("btn-level")?.remove();
+$("btn-level")?.closest(".ui-row")?.remove();
 const pj = $("play-junior"); if (pj) pj.style.display = "none";
+
+function missionPanel() {
+  const target = levelTarget();
+  const levels = LEVELS.map(level => {
+    const tasks = levelReqs(level);
+    const count = tasks.filter(([, done]) => done(S)).length;
+    return `<details ${target === level ? "open" : ""}>
+      <summary>${S.cert?.[level.id] ? "✅" : "📚"} ${level.name} · ${count}/${tasks.length}</summary>
+      <ul class="quests">${tasks.map(([label, done]) => `<li>${done(S) ? "✅" : "⬜"} ${label}</li>`).join("")}
+      <li>${S.cert?.[level.id] ? "✅" : levelReady(level) && level === target ? "👉" : "🔒"} Examen ${level.id} en Mi inglés</li></ul>
+    </details>`;
+  }).join("");
+  const other = QUESTS.filter(q => !/^(Lección \d+:|⭐ Extra: aprobá el examen)/.test(q.text));
+  return `<h2>📋 Misiones</h2><p>${$("goal").textContent}</p>${levels}
+    <details ${chNow() <= 8 ? "open" : ""}><summary>Historia de la ciudad y extras</summary>
+    <ul class="quests">${other.map(q => `<li class="${q.done(S) ? "done" : ""}">${q.done(S) ? "✅" : "⬜"} ${q.text}</li>`).join("")}</ul></details>`;
+}
+
+const courseHud = hud;
+hud = function () {
+  courseHud();
+  if (juniorMode() || !S.started) return;
+  const level = levelTarget();
+  if (!level) {
+    $("goal").textContent = "🎓 C1 aprobado · Completaste el curso. Podés seguir con los extras y repasos.";
+  } else if (chNow() > 8 && levelReady(level)) {
+    $("goal").textContent = "📝 Rendí el examen " + level.id + " en Mi inglés.";
+  } else if (lessonDue() && !S.cert?.A2) {
+    $("goal").textContent = "📚 Escuela · " + lessonDue().title + " con Ms. Johnson";
+  }
+};

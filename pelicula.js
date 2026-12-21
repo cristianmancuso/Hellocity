@@ -22,6 +22,8 @@ const CAST = {
   carlos: { name: "Carlos", img: "assets/personajes/carlos.png" },
   buddy: { name: "Buddy", img: "assets/personajes/buddy.png", pet: true },
   teacher: { name: "Ms. Johnson", img: "assets/personajes/johnson.png" },
+  doctor: { name: "Dr. Patel", img: "assets/personajes/extra/doctor.png" },
+  mayor: { name: "Mayor Grant", img: "assets/personajes/mayor.png" },
   chico: { name: "Vos", img: "assets/jugador/cut/chico-hd.png" },
   chica: { name: "Vos", img: "assets/jugador/cut/chica-hd.png" },
 };
@@ -33,28 +35,62 @@ const vozNorm = (t) => String(t || "").replace(/[^\p{L}\p{N}\s.,!?'’$-]/gu, ""
 let VOZ = {};
 const vozReady = fetch("assets/voces/index.json").then((r) => (r.ok ? r.json() : {})).then((j) => (VOZ = j || {})).catch(() => {});
 let audio = null;
-function stopVoice() { if (audio) { audio.onended = null; audio.pause(); audio = null; } speechSynthesis?.cancel(); }
+let finishVoice;
+function stopVoice() {
+  if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; }
+  finishVoice?.();
+  window.speechSynthesis?.cancel();
+}
 function speak(text) {
   stopVoice();
-  return new Promise((done) => {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timeout);
+      if (finishVoice === done) finishVoice = null;
+      resolve();
+    };
+    const timeout = setTimeout(() => unavailable(), 15000);
+    finishVoice = done;
     const f = VOZ[vozNorm(text)];
-    if (f) { audio = new Audio("assets/voces/" + f); audio.playbackRate = ST.rate || 1; audio.onended = done; audio.onerror = done; audio.play().catch(done); return; }
-    if (!("speechSynthesis" in window)) return done();
-    const u = new SpeechSynthesisUtterance(vozNorm(text)); u.lang = "en-US"; u.rate = 0.95 * (ST.rate || 1); u.onend = done; u.onerror = done;
-    speechSynthesis.speak(u);
+    const unavailable = () => {
+      if (finishVoice !== done) return;
+      const prompt = document.querySelector("#sub:not(.hidden) .en");
+      if (prompt && !prompt.parentElement.querySelector(".es") && !prompt.querySelector(".transcript")) {
+        const transcript = document.createElement("div");
+        transcript.className = "transcript";
+        transcript.textContent = text;
+        prompt.append(transcript);
+      }
+      done();
+    };
+    const synthesize = () => {
+      if (finishVoice !== done) return;
+      if (!window.speechSynthesis) return unavailable();
+      const u = new SpeechSynthesisUtterance(vozNorm(text));
+      u.lang = "en-US"; u.rate = 0.95 * (ST.rate || 1);
+      u.onend = done; u.onerror = unavailable;
+      speechSynthesis.speak(u);
+    };
+    if (!f) return synthesize();
+    audio = new Audio("assets/voces/" + f);
+    audio.playbackRate = ST.rate || 1;
+    audio.onended = done;
+    audio.play().catch(synthesize);
   });
 }
 
 // ---------- Escenario ----------
 const ST = { stars: 0, es: localStorage.getItem("hc-peli-es") !== "0", me: localStorage.getItem("hc-peli-me") || "", actors: {} };
 const bg = $("bg"), bgx = bg.getContext("2d");
-async function setScene(room) {
-  const serie = !ROOMS[room], im = await load(serie ? `assets/serie/${room}.webp` : SHEET), r = serie ? [0, 0, im.width, im.height] : ROOMS[room];
+async function setScene(room, fb) {
+  Object.keys(ST.actors).forEach(leave);
+  const serie = !ROOMS[room], im = await load(serie ? `assets/serie/${room}.webp` : SHEET);
+  if (!im) return fb ? setScene(fb) : undefined;
+  const r = serie ? [0, 0, im.width, im.height] : ROOMS[room];
   bg.classList.remove("kb"); void bg.offsetWidth;
   bgx.imageSmoothingEnabled = !serie; const k = serie ? 1 : 2; bg.width = r[2] * k; bg.height = r[3] * k;
   bgx.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, bg.width, bg.height);
   bg.classList.add("kb");
-  Object.keys(ST.actors).forEach(leave);
 }
 async function frame(src, col = 1, row = 0) {
   const im = await load(src), c = document.createElement("canvas"); c.width = 64; c.height = 84;
@@ -75,17 +111,31 @@ function calm() { Object.values(ST.actors).forEach((c) => c.classList.remove("ta
 const nameOf = (id) => (id === "me" ? "Vos" : CAST[id]?.name || id);
 
 // ---------- Pasos del guion ----------
-function clickToGo(el) { return new Promise((r) => { const go = () => { el.removeEventListener("click", go); removeEventListener("keydown", key); r(); }; const key = (e) => { if (e.key === "Enter" || e.key === " ") go(); }; el.addEventListener("click", go); addEventListener("keydown", key); }); }
+function clickToGo(el) {
+  return new Promise(resolve => {
+    const go = () => {
+      el.removeEventListener("click", go);
+      removeEventListener("keydown", key);
+      resolve();
+    };
+    const key = e => {
+      if (e.repeat || e.target.closest?.("a, button")) return;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+    };
+    el.addEventListener("click", go);
+    addEventListener("keydown", key);
+  });
+}
 
 async function card({ title, sub, text }) {
   const c = $("card"); c.classList.remove("hidden");
-  c.innerHTML = `${sub ? `<h2>${sub}</h2>` : ""}${title ? `<h1>${title}</h1>` : ""}${text ? `<p>${text}</p>` : ""}<div class="hint">Tocá para seguir</div>`;
+  c.innerHTML = `${sub ? `<h2>${sub}</h2>` : ""}${title ? `<h1>${title}</h1>` : ""}${text ? `<p>${text}</p>` : ""}<button class="btn hint">Continuar ▶</button>`;
   await clickToGo(c); c.classList.add("hidden");
 }
 async function line({ who, en, es }) {
   const s = $("sub"); s.classList.remove("hidden");
   focus(who === "me" ? ST.me : who);
-  s.innerHTML = `<div class="who">${nameOf(who)}<button title="Escuchar de nuevo">🔊</button></div><div class="en">${esc(en)}</div><div class="es">${esc(es || "")}</div><div class="tap">Tocá para seguir ▶</div>`;
+  s.innerHTML = `<div class="who">${nameOf(who)}<button title="Escuchar de nuevo">🔊</button></div><div class="en">${esc(en)}</div><div class="es">${esc(es || "")}</div><div class="tap"><button class="btn">Seguir ▶</button></div>`;
   s.querySelector("button").onclick = (e) => { e.stopPropagation(); speak(en); };
   speak(en).then(calm);
   await clickToGo(s); stopVoice(); calm();
@@ -99,11 +149,14 @@ async function ask({ who, en, es, opts }) {
     <div class="react"></div><div class="row">${micOk() ? `<button class="btn ghost" id="mic">🎤 Decilo en voz alta</button>` : ""}</div>`;
   s.querySelector(".who button").onclick = () => speak(en);
   speak(en).then(calm);
-  let first = true;
+  let first = true, attempt = 0;
   return new Promise((done) => {
     const pick = async (i) => {
       const o = shuffled[i], b = s.querySelectorAll(".opt")[i]; if (!o || b.disabled) return;
+      microphone.stop();
+      const current = ++attempt;
       stopVoice();
+      if (m) m.disabled = true;
       if (o.ok) {
         s.querySelectorAll(".opt").forEach((x) => (x.disabled = true)); b.classList.add("good");
         if (first) { ST.stars++; $("stars").textContent = `⭐ ${ST.stars}`; }
@@ -113,7 +166,10 @@ async function ask({ who, en, es, opts }) {
       } else {
         first = false; b.classList.add("bad"); b.disabled = true;
         const a = ST.actors[who]; a?.classList.add("shake"); setTimeout(() => a?.classList.remove("shake"), 450);
-        focus(ST.me); await speak(o.en); focus(who);
+        focus(ST.me); await speak(o.en);
+        if (current !== attempt) return;
+        if (m) m.disabled = false;
+        focus(who);
         s.querySelector(".react").textContent = o.re || "Hmm… 🤔";
         await speak(o.re || "Hmm, that doesn't make sense!"); calm();
       }
@@ -121,16 +177,29 @@ async function ask({ who, en, es, opts }) {
     const key = (e) => { const n = parseInt(e.key); if (n >= 1 && n <= shuffled.length) pick(n - 1); };
     addEventListener("keydown", key);
     s.querySelectorAll(".opt").forEach((b, i) => (b.onclick = () => pick(i)));
-    const m = $("mic"); if (m) m.onclick = () => listen((said) => {
-      const score = (t) => { const A = vozNorm(t).toLowerCase().split(" "), B = new Set(said.toLowerCase().split(/\W+/)); return A.filter((w) => B.has(w)).length / A.length; };
-      const best = shuffled.map((o, i) => [score(o.en), i]).sort((a, b) => b[0] - a[0])[0];
-      if (best[0] >= 0.5) pick(best[1]); else s.querySelector(".react").textContent = `Escuché “${said}”. Probá de nuevo o tocá una opción.`;
-    });
+    const m = $("mic"); if (m) m.onclick = () => {
+      stopVoice();
+      const start = attempt;
+      const feedback = s.querySelector(".react");
+      feedback.textContent = "";
+      microphone.listen(m, heard => {
+        if (attempt !== start) return;
+        const words = text => text.toLowerCase().replaceAll("’", "'").match(/[a-z0-9']+/g) || [];
+        const score = text => {
+          const a = words(text);
+          return Math.max(...heard.map(h => {
+            const b = new Set(words(h));
+            return a.filter(w => b.has(w)).length / Math.max(a.length, b.size, 1);
+          }));
+        };
+        const best = shuffled.map((o, i) => [score(o.en), i]).sort((a, b) => b[0] - a[0]);
+        if (best[0][0] >= 0.5 && best[0][0] > (best[1]?.[0] || 0)) pick(best[0][1]);
+        else feedback.textContent = `Escuché “${heard[0]}”. Probá de nuevo o tocá una opción.`;
+      }, msg => { feedback.textContent = msg; });
+    };
   });
 }
 const micOk = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-function listen(cb) { const R = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new R(); r.lang = "en-US"; r.onresult = (e) => cb(e.results[0][0].transcript); r.start(); }
-
 // desafío: solo audio, sin subtítulos, con tiempo
 async function challenge({ who, en, q, opts, a, time = 12 }) {
   const s = $("sub"); s.classList.remove("hidden"); focus(who);
@@ -138,19 +207,25 @@ async function challenge({ who, en, q, opts, a, time = 12 }) {
     <div class="opts">${opts.map((o, i) => `<button class="opt" data-i="${i}"><b>${i + 1}</b><span>${esc(o)}</span></button>`).join("")}</div>
     <div class="timer"><i></i></div><div class="react"></div>`;
   s.querySelector(".who button").onclick = () => speak(en);
-  await speak(en); calm();
-  const bar = s.querySelector(".timer i"); bar.style.transitionDuration = time + "s"; void bar.offsetWidth; bar.style.width = "0%";
+  const bar = s.querySelector(".timer i");
   return new Promise((done) => {
     let over = false;
     const end = async (ok, i) => {
       if (over) return; over = true; clearTimeout(t); removeEventListener("keydown", key);
+      stopVoice(); calm();
       s.querySelectorAll(".opt").forEach((x) => (x.disabled = true));
       s.querySelectorAll(".opt")[a].classList.add("good"); if (!ok && i != null) s.querySelectorAll(".opt")[i].classList.add("bad");
       if (ok) { ST.stars += 2; $("stars").textContent = `⭐ ${ST.stars}`; }
       s.querySelector(".react").innerHTML = `${ok ? "¡Bien! +2 ⭐" : i == null ? "¡Se acabó el tiempo!" : "Casi…"} Dijo: <b>“${esc(en)}”</b>`;
       await wait(2600); done();
     };
-    const t = setTimeout(() => end(false), time * 1000);
+    let t;
+    speak(en).then(() => {
+      if (over) return;
+      calm();
+      bar.style.transitionDuration = time + "s"; void bar.offsetWidth; bar.style.width = "0%";
+      t = setTimeout(() => end(false), time * 1000);
+    });
     const key = (e) => { const n = parseInt(e.key); if (n >= 1 && n <= opts.length) end(n - 1 === a, n - 1); };
     addEventListener("keydown", key);
     s.querySelectorAll(".opt").forEach((b, i) => (b.onclick = () => end(i === a, i)));
@@ -332,9 +407,116 @@ const EP4 = [
   { t: "end", text: "Una moneda de oro desapareció del City Bank. Y alguien te vio cerca esa tarde…", next: "Episodio 5: El misterio del banco" },
 ];
 
+const EP5 = [
+  { t: "card", sub: "Hello City · Temporada 1", title: "Episodio 5: El misterio del banco", text: "A la mañana siguiente, Lisa te acompaña al banco. Una cámara grabó lo que pasó ayer." },
+  { t: "scene", room: "banco", fb: "bank" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "lisa" },
+  { t: "ask", who: "lisa", en: "Where were you yesterday afternoon?", es: "¿Dónde estabas ayer a la tarde?", opts: [
+    { en: "I was at the supermarket.", es: "Estaba en el supermercado.", ok: true },
+    { en: "I am at the supermarket.", es: "Estoy en el supermercado.", re: "Yesterday, not today!" }] },
+  { t: "tip", title: "Contá qué pasó ayer", text: "Para hablar del pasado usá I was con yo, y you were con vos.", ex: [["I was at the bank.", "Estaba en el banco."], ["Where were you?", "¿Dónde estabas?"]] },
+  { t: "line", who: "lisa", en: "Look at the video! The coin fell off the counter.", es: "¡Mirá el video! La moneda se cayó del mostrador." },
+  { t: "challenge", who: "lisa", en: "It rolled under the blue chair, next to the door.", q: "¿Dónde terminó la moneda?", opts: ["Sobre el mostrador", "Debajo de la silla azul", "Detrás de la puerta"], a: 1 },
+  { t: "ask", who: "lisa", en: "Can you see it under the chair?", es: "¿La ves debajo de la silla?", opts: [
+    { en: "Yes! I found it!", es: "¡Sí! ¡La encontré!", ok: true },
+    { en: "Yes! I lost it!", es: "¡Sí! ¡La perdí!", re: "Lost it? Look again!" }] },
+  { t: "line", who: "lisa", en: "Let's give it back. Then we can celebrate with our friends!", es: "Devolvámosla. ¡Después podemos festejar con nuestros amigos!" },
+  { t: "end", text: "Devolviste la moneda y aclaraste el misterio. Llegaste con una valija y ahora tenés amigos con quienes festejar.", next: "Episodio 6: El doctor" },
+];
+
+const EP6 = [
+  { t: "card", sub: "Hello City · Temporada 1", title: "Episodio 6: El doctor", text: "Después del festejo te despertás con la cabeza a punto de explotar. Lisa pasa a buscarte." },
+  { t: "scene", room: "living" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "lisa", side: "right" },
+  { t: "ask", who: "lisa", en: "Good morning! Wow, you look terrible. Are you OK?", es: "¡Buen día! Uy, tenés una cara terrible. ¿Estás bien?", opts: [
+    { en: "No, I feel sick. I have a headache.", es: "No, me siento mal. Me duele la cabeza.", ok: true },
+    { en: "Yes, I feel terrible. Thank you!", es: "Sí, me siento terrible. ¡Gracias!", re: "Thank you?! That's not OK! Let's see a doctor." }] },
+  { t: "tip", title: "I have a… (cuando algo te duele)", text: "En inglés el dolor se <b>tiene</b>: <b>I have a headache</b> (cabeza), <b>a sore throat</b> (garganta), <b>a stomachache</b> (panza), <b>a fever</b> (fiebre).", ex: [["I have a headache.", "Me duele la cabeza."], ["I have a sore throat.", "Me duele la garganta."]] },
+  { t: "line", who: "lisa", en: "Come on, the clinic is around the corner. I'll go with you.", es: "Dale, la clínica está a la vuelta. Te acompaño." },
+  { t: "scene", room: "clinica", fb: "lobby" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "doctor", side: "right" },
+  { t: "ask", who: "doctor", en: "Hello, I'm Doctor Patel. What's the matter?", es: "Hola, soy el doctor Patel. ¿Qué te pasa?", opts: [
+    { en: "I have a headache and a sore throat.", es: "Me duele la cabeza y la garganta.", ok: true },
+    { en: "I have a sore head and a throat ache.", es: "Tengo una cabeza dolida y un dolor garganta. (incorrecto)", re: "Hmm, you mean a headache and a sore throat?" },
+    { en: "I'm the doctor.", es: "Yo soy el doctor.", re: "Ha ha! No, no. I'm the doctor here!" }] },
+  { t: "ask", who: "doctor", en: "I see. How long have you felt like this?", es: "Ya veo. ¿Hace cuánto te sentís así?", opts: [
+    { en: "Since yesterday.", es: "Desde ayer.", ok: true },
+    { en: "Since tomorrow.", es: "Desde mañana.", re: "Tomorrow? That's in the future!" }] },
+  { t: "ask", who: "doctor", en: "Do you have a fever?", es: "¿Tenés fiebre?", opts: [
+    { en: "I don't know. I feel hot.", es: "No sé. Me siento caliente.", ok: true },
+    { en: "Yes, I have a fever of chocolate.", es: "Sí, tengo fiebre de chocolate.", re: "Of chocolate?! I think you need rest!" }] },
+  { t: "challenge", who: "doctor", en: "It's just a cold. Take one pill every eight hours, for three days.", q: "¿Cada cuánto tenés que tomar la pastilla?", opts: ["Cada 3 horas", "Cada 8 horas", "Cada 18 horas"], a: 1 },
+  { t: "tip", title: "Should (lo que conviene hacer)", text: "<b>You should</b> + verbo = deberías. Es un consejo, no una orden. Lo negativo es <b>shouldn't</b>.", ex: [["You should drink a lot of water.", "Deberías tomar mucha agua."], ["You shouldn't go to work today.", "Hoy no deberías ir a trabajar."]] },
+  { t: "ask", who: "doctor", en: "You should rest and drink a lot of water. Any questions?", es: "Deberías descansar y tomar mucha agua. ¿Alguna pregunta?", opts: [
+    { en: "Should I stay at home tomorrow?", es: "¿Debería quedarme en casa mañana?", ok: true },
+    { en: "Should I run a marathon tomorrow?", es: "¿Debería correr una maratón mañana?", re: "A marathon?! No! You should stay in bed!" }] },
+  { t: "line", who: "doctor", en: "Yes, stay at home and sleep. You'll feel better on the weekend.", es: "Sí, quedate en casa y dormí. Para el fin de semana te vas a sentir mejor." },
+  { t: "ask", who: "doctor", en: "Take care!", es: "¡Cuidate!", opts: [
+    { en: "Thank you, doctor. Goodbye!", es: "Gracias, doctor. ¡Chau!", ok: true },
+    { en: "You're welcome, doctor.", es: "De nada, doctor.", re: "Ha ha, I think you mean “thank you”!" }] },
+  { t: "end", text: "Tres días de sopa, agua y series. El sábado amanece con sol… y tu teléfono suena: es Sam.", next: "Episodio 7: Fin de semana" },
+];
+
+const EP7 = [
+  { t: "card", sub: "Hello City · Temporada 1", title: "Episodio 7: Fin de semana", text: "Ya estás sano. Sam y Lisa te esperan en el parque para armar planes." },
+  { t: "scene", room: "parque" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "sam", side: "center" }, { t: "enter", id: "lisa", side: "right" },
+  { t: "ask", who: "sam", en: "Hey, you're back! How are you feeling?", es: "¡Ey, volviste! ¿Cómo te sentís?", opts: [
+    { en: "Much better, thanks!", es: "¡Mucho mejor, gracias!", ok: true },
+    { en: "Much gooder, thanks!", es: "Mucho más bueno, gracias. (incorrecto)", re: "Ha ha, we say “much better”!" }] },
+  { t: "ask", who: "lisa", en: "What a beautiful day! It's sunny and warm.", es: "¡Qué día hermoso! Hay sol y está templado.", opts: [
+    { en: "Yes! I love sunny days.", es: "¡Sí! Me encantan los días de sol.", ok: true },
+    { en: "Yes, it's raining a lot.", es: "Sí, está lloviendo mucho.", re: "Raining? Look up! There isn't a cloud in the sky!" }] },
+  { t: "tip", title: "Going to (planes)", text: "Para planes que ya decidiste: <b>I'm going to</b> + verbo. Preguntá con <b>What are you going to do?</b>", ex: [["I'm going to play soccer.", "Voy a jugar al fútbol."], ["What are you going to do on Sunday?", "¿Qué vas a hacer el domingo?"]] },
+  { t: "ask", who: "sam", en: "So, what are you going to do this weekend?", es: "Entonces, ¿qué vas a hacer este fin de semana?", opts: [
+    { en: "I'm going to visit the museum.", es: "Voy a visitar el museo.", ok: true },
+    { en: "I going to visit the museum.", es: "Yo ir a visitar el museo. (incorrecto)", re: "Almost! Don't forget “am”: I'm going to…" },
+    { en: "I visited the museum next week.", es: "Visité el museo la semana que viene.", re: "Visited next week? That's past and future at the same time!" }] },
+  { t: "ask", who: "lisa", en: "Do you like museums? I don't like them very much.", es: "¿Te gustan los museos? A mí no me gustan mucho.", opts: [
+    { en: "I like them, but I like the beach more.", es: "Me gustan, pero me gusta más la playa.", ok: true },
+    { en: "I doesn't like them.", es: "A mí no le gusta. (incorrecto)", re: "With I, it's “I don't like”!" }] },
+  { t: "challenge", who: "sam", en: "Careful! The weather app says it's going to rain at four o'clock.", q: "¿A qué hora va a llover?", opts: ["A las 2", "A las 4", "A las 14"], a: 1 },
+  { t: "scene", room: "cafe" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "sam", side: "center" }, { t: "enter", id: "lisa", side: "right" },
+  { t: "line", who: "sam", en: "Good thing we came inside! Look at that rain.", es: "¡Menos mal que entramos! Mirá esa lluvia." },
+  { t: "ask", who: "sam", en: "Listen, I'm going to have a party at my house next Saturday. Do you want to come?", es: "Escuchá, el sábado que viene voy a hacer una fiesta en mi casa. ¿Querés venir?", opts: [
+    { en: "I'd love to! What time?", es: "¡Me encantaría! ¿A qué hora?", ok: true },
+    { en: "No, I'm going to sleep for a year.", es: "No, voy a dormir un año.", re: "A year?! Come on, you slept all week!" }] },
+  { t: "line", who: "sam", en: "At eight. Everybody is going to be there. And there's a surprise guest!", es: "A las ocho. Van a estar todos. ¡Y hay un invitado sorpresa!" },
+  { t: "end", text: "¿Un invitado sorpresa? Toda la semana pensás quién puede ser…", next: "Episodio 8: La fiesta" },
+];
+
+const EP8 = [
+  { t: "card", sub: "Hello City · Final de temporada", title: "Episodio 8: La fiesta", text: "Sábado, ocho de la noche. La casa de Sam está llena de música, comida y caras conocidas." },
+  { t: "scene", room: "fiesta", fb: "living" }, { t: "enter", id: "me", side: "left" }, { t: "enter", id: "sam", side: "right" },
+  { t: "ask", who: "sam", en: "You're here! Come in, come in. Can I get you something to drink?", es: "¡Llegaste! Pasá, pasá. ¿Te traigo algo para tomar?", opts: [
+    { en: "Yes, I'd like a lemonade, please.", es: "Sí, quisiera una limonada, por favor.", ok: true },
+    { en: "Yes, I want drink lemonade.", es: "Sí, yo querer tomar limonada. (incorrecto)", re: "Remember the diner? Say “I'd like…”!" }] },
+  { t: "enter", id: "jake", side: "center" },
+  { t: "ask", who: "jake", en: "Hey, it's you! Thanks again for finding Buddy. He's at home, sleeping.", es: "¡Ey, sos vos! Gracias de nuevo por encontrar a Buddy. Está en casa, durmiendo.", opts: [
+    { en: "No problem! How is he?", es: "¡No hay problema! ¿Cómo está?", ok: true },
+    { en: "No problem! Where was he yesterday tomorrow?", es: "¡No hay problema! ¿Dónde estuvo ayer mañana?", re: "Yesterday tomorrow? Ha ha, that's confusing!" }] },
+  { t: "line", who: "jake", en: "He's great. He's a very happy dog now.", es: "Está genial. Ahora es un perro muy feliz." },
+  { t: "leave", id: "sam" }, { t: "enter", id: "kim", side: "right" },
+  { t: "ask", who: "kim", en: "Hi! Do you remember me? I work at the supermarket.", es: "¡Hola! ¿Te acordás de mí? Trabajo en el supermercado.", opts: [
+    { en: "Of course! You're Kim. Paper or plastic?", es: "¡Claro! Sos Kim. ¿Papel o plástico?", ok: true },
+    { en: "Of course! You're the doctor.", es: "¡Claro! Sos el doctor.", re: "The doctor? No! I sell apples, not pills!" }] },
+  { t: "tip", title: "Repaso de la temporada", text: "En 8 episodios aprendiste a presentarte, pedir comida, contar el pasado (<b>was, went</b>), decir qué te duele (<b>I have a…</b>), dar consejos (<b>should</b>) y hacer planes (<b>going to</b>).", ex: [["I was at the supermarket.", "Estaba en el supermercado."], ["I'm going to visit the museum.", "Voy a visitar el museo."]] },
+  { t: "leave", id: "jake" }, { t: "enter", id: "lisa", side: "center" },
+  { t: "line", who: "lisa", en: "Everybody, be quiet! The surprise guest is here!", es: "¡Todos, silencio! ¡Llegó el invitado sorpresa!" },
+  { t: "leave", id: "kim" }, { t: "enter", id: "mayor", side: "right" },
+  { t: "ask", who: "mayor", en: "Good evening. I'm Mayor Grant. I heard you found the gold coin at the bank.", es: "Buenas noches. Soy el alcalde Grant. Me contaron que encontraste la moneda de oro del banco.", opts: [
+    { en: "Nice to meet you, Mayor. Yes, it was under a chair!", es: "Mucho gusto, señor alcalde. ¡Sí, estaba debajo de una silla!", ok: true },
+    { en: "Nice to meet you. Yes, I am the coin.", es: "Mucho gusto. Sí, yo soy la moneda.", re: "You are the coin?! Ha ha, I don't think so!" }] },
+  { t: "challenge", who: "mayor", en: "Hello City needs people like you. I want to offer you a job at City Hall. You can start on Monday, at nine.", q: "¿Qué día y a qué hora empezás?", opts: ["Lunes a las 9", "Domingo a las 9", "Lunes a las 5"], a: 0 },
+  { t: "ask", who: "mayor", en: "So, what do you say? Are you going to accept?", es: "Entonces, ¿qué decís? ¿Vas a aceptar?", opts: [
+    { en: "Yes! I'm going to accept. Thank you so much!", es: "¡Sí! Voy a aceptar. ¡Muchísimas gracias!", ok: true },
+    { en: "Yes! I accepted it last year.", es: "¡Sí! Lo acepté el año pasado.", re: "Last year? You arrived this month!" }] },
+  { t: "line", who: "lisa", en: "A job at City Hall! I knew it. Welcome to Hello City… for real this time!", es: "¡Un trabajo en la municipalidad! Lo sabía. Bienvenido a Hello City… ¡esta vez de verdad!" },
+  { t: "end", text: "Llegaste con una valija y sin saber decir hola. Ahora tenés amigos, un perro que te adora y un trabajo nuevo. El lunes empieza la temporada 2…" },
+];
+
 const EPS = {
+  5: { steps: EP5, name: "El misterio del banco", season: 1 },
   1: { steps: EP1, name: "Llegada", season: 1 }, 2: { steps: EP2, name: "Buddy", season: 1 },
   3: { steps: EP3, name: "Compras", season: 1 }, 4: { steps: EP4, name: "Cena en el diner", season: 1 },
+  6: { steps: EP6, name: "El doctor", season: 1 }, 7: { steps: EP7, name: "Fin de semana", season: 1 },
+  8: { steps: EP8, name: "La fiesta", season: 1 },
 };
 // cada temporada habla un poco más rápido
 const SEASON_RATE = { 1: 0.92, 2: 1, 3: 1.05, 4: 1.1, 5: 1.15 };
@@ -343,9 +525,19 @@ const SEASON_RATE = { 1: 0.92, 2: 1, 3: 1.05, 4: 1.1, 5: 1.15 };
 async function play(ep, name) {
   $("ep").textContent = name;
   await vozReady; await chooseMe();
-  for (const st of ep) {
+  const key = "hc-peli-progress-" + EPN;
+  const [index, stars] = (localStorage.getItem(key) || "0,0").split(",").map(Number);
+  const resume = ep[index] ? index : 0;
+  ST.stars = resume ? stars : 0;
+  $("stars").textContent = '⭐ ' + ST.stars;
+  const scene = ep.slice(0, resume).findLastIndex(step => step.t === "scene");
+  for (let i = Math.max(0, scene); i < ep.length; i++) {
+    const st = ep[i];
+    if (i < resume && !["scene", "enter", "leave"].includes(st.t)) continue;
+    if (i >= resume) localStorage.setItem(key, [i, ST.stars].join(","));
     if (st.t === "card") await card(st);
-    else if (st.t === "scene") { $("sub").classList.add("hidden"); await setScene(st.room); await wait(400); }
+    else if (st.t === "scene") { $("sub").classList.add("hidden"); await setScene(st.room, st.fb); await wait(400); }
+    else if (st.t === "leave") leave(st.id);
     else if (st.t === "enter") await enter(st.id === "me" ? ST.me : st.id, st.side);
     else if (st.t === "line") await line(st);
     else if (st.t === "ask") await ask(st);
@@ -355,7 +547,9 @@ async function play(ep, name) {
       $("sub").classList.add("hidden");
       const best = +(localStorage.getItem("hc-peli-ep" + EPN) || 0); localStorage.setItem("hc-peli-ep" + EPN, Math.max(best, ST.stars));
       const c = $("card"); c.classList.remove("hidden");
-      c.innerHTML = `<p>${st.text}</p><h2>Continuará…</h2><h1>⭐ ${ST.stars}</h1><p style="font-style:normal;font-size:16px">Próximo: <b>${st.next}</b>${EPS[EPN + 1] ? "" : " (todavía en producción)"}</p>
+      localStorage.removeItem(key);
+      const next = EPS[EPN + 1];
+      c.innerHTML = `<h2>${next ? "Episodio terminado" : "Fin de temporada"}</h2><h1>⭐ ${ST.stars}</h1><p>${st.text}</p>
         <p style="font-style:normal;font-size:15px">📚 ${srsCount()} frases en tu mazo de repaso</p>
         <div class="row"><button class="btn ghost" id="again">↺ Ver de nuevo</button><a class="btn ghost" href="pelicula.html">☰ Episodios</a>${EPS[EPN + 1] ? `<a class="btn" href="pelicula.html?ep=${EPN + 1}">▶ ${st.next}</a>` : ""}</div>`;
       $("again").onclick = () => location.reload();
@@ -368,7 +562,11 @@ applyEs();
 new ResizeObserver(() => { const s = $("sub"); document.documentElement.style.setProperty("--subh", (s.classList.contains("hidden") ? 0 : s.offsetHeight) + "px"); }).observe($("sub"));
 new MutationObserver(() => { const s = $("sub"); document.documentElement.style.setProperty("--subh", (s.classList.contains("hidden") ? 0 : s.offsetHeight) + "px"); }).observe($("sub"), { attributes: true, attributeFilter: ["class"] });
 const EPN = +new URLSearchParams(location.search).get("ep") || 0;
-if (EPS[EPN]) { ST.rate = SEASON_RATE[EPS[EPN].season]; play(EPS[EPN].steps, `Episodio ${EPN} · ${EPS[EPN].name}`); }
+function episodeExit() {
+  $("exit").href = "pelicula.html";
+  $("exit").textContent = "‹ Episodios";
+}
+if (EPS[EPN]) { episodeExit(); ST.rate = SEASON_RATE[EPS[EPN].season]; play(EPS[EPN].steps, `Episodio ${EPN} · ${EPS[EPN].name}`); }
 else menu();
 
 // ---------- Repaso espaciado (como Anki) ----------
@@ -386,6 +584,7 @@ function srsAdd(en, es, firstTry) {
 const srsDue = () => Object.entries(srsLoad()).filter(([, c]) => c.due <= Date.now());
 const srsCount = () => Object.keys(srsLoad()).length;
 async function review() {
+  episodeExit();
   $("ep").textContent = "Repaso del día";
   const all = srsLoad(), queue = srsDue().sort(() => Math.random() - 0.5).slice(0, 20), ens = Object.keys(all), ess = ens.map((k) => all[k].es);
   let ok = 0, n = 0;
@@ -417,11 +616,24 @@ async function review() {
 // ---------- Menú de episodios ----------
 async function menu() {
   $("ep").textContent = "La serie";
+  $("stars").hidden = $("es-toggle").hidden = true;
   await setScene("calle-noche");
   const due = srsDue().length, c = $("card"); c.classList.remove("hidden"); c.style.cursor = "default";
-  const eps = Object.entries(EPS).map(([k, e]) => { const st = localStorage.getItem("hc-peli-ep" + k); return `<a class="pick" href="pelicula.html?ep=${k}"><b>Episodio ${k}</b>${e.name}<small>${st ? `⭐ ${st}` : "Nuevo"}</small></a>`; }).join("");
-  c.innerHTML = `<h2>Hello City · Temporada 1</h2><h1>La serie</h1>
-    <div class="row" style="justify-content:center;margin:10px 0 6px">${due ? `<button class="btn" id="rev">🔁 Repaso del día (${due})</button>` : `<span style="opacity:.7">🔁 Repaso al día · ${srsCount()} frases en tu mazo</span>`}</div>
-    <div class="picks eps">${eps}</div><p style="font-style:normal;font-size:14px;opacity:.6">Más episodios y temporadas en producción.</p>`;
+  const goals = ["Saludar y presentarte", "Preguntar por un perro perdido", "Entender precios y cantidades", "Pedir comida y bebida", "Contar qué pasó ayer"];
+  const ids = Object.keys(EPS);
+  const best = id => localStorage.getItem("hc-peli-ep" + id);
+  const ongoing = id => localStorage.getItem("hc-peli-progress-" + id) !== null;
+  const completed = ids.filter(id => best(id) !== null).length;
+  const next = ids.find(ongoing) || ids.find(id => best(id) === null);
+  const eps = ids.map(id => {
+    const status = ongoing(id) ? "Continuar" : best(id) !== null ? "✓ Terminado · ⭐ " + Number(best(id)) : "Jugar";
+    return `<a class="pick" href="pelicula.html?ep=${id}"><b>${id}. ${EPS[id].name}</b><span>${goals[id - 1]}</span><small>${status}</small></a>`;
+  }).join("");
+  c.innerHTML = `<h2>Temporada 1 · ${completed} de ${ids.length} completados</h2>
+    <h1>Historia interactiva</h1>
+    <p class="instructions">Cada episodio es una conversación. Tocá el diálogo para avanzar y elegí tu respuesta en inglés. Si acertás de entrada, ganás una estrella. Tu avance se guarda aparte del juego de la ciudad.</p>
+    ${next ? `<a class="btn" href="pelicula.html?ep=${next}">${ongoing(next) ? "Continuar" : "Empezar"} episodio ${next} · ${EPS[next].name} ▶</a>` : "<strong>¡Terminaste la temporada! Podés repetir cualquier episodio.</strong>"}
+    <div class="picks eps">${eps}</div>
+    <div class="row">${due ? `<button class="btn ghost" id="rev">Repasar frases pendientes (${due})</button>` : srsCount() ? "Repaso al día. Volvé mañana." : "Las frases que practiques aparecerán acá para repasar."}</div>`;
   $("rev")?.addEventListener("click", () => { c.classList.add("hidden"); c.style.cursor = ""; vozReady.then(review); });
 }

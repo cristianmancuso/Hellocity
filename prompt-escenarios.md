@@ -51,3 +51,20 @@ Pixel art background, 16:9, eye-level front view like a film shot, American down
 ```
 Pixel art background, 16:9, eye-level front view like a film shot, classic American 1950s diner interior, red booth seats, long counter with stools, checkered floor, jukebox, milkshake machine, evening light, warm colors, detailed but clean, no people, no text, no letters, the lower third of the image is open floor space, consistent style with 16-bit RPG character sprites
 ```
+
+## Episodios 5 a 8
+
+11. **banco.png**
+```
+Pixel art background, 16:9, eye-level front view like a film shot, small classic American bank lobby, wooden teller counter with glass windows, marble floor, a blue chair next to the entrance door, security camera on the ceiling, potted plants, morning light, warm colors, detailed but clean, no people, no text, no letters, the lower third of the image is open floor space, consistent style with 16-bit RPG character sprites
+```
+
+12. **clinica.png**
+```
+Pixel art background, 16:9, eye-level front view like a film shot, friendly small-town doctor's office, examination bed with paper cover, desk with computer, cabinet with medicine boxes, anatomy poster without readable text, window with blinds, soft daylight, clean white and light blue colors with warm accents, detailed but clean, no people, no text, no letters, the lower third of the image is open floor space, consistent style with 16-bit RPG character sprites
+```
+
+13. **fiesta.png**
+```
+Pixel art background, 16:9, eye-level front view like a film shot, cozy American house living room during an evening party, string lights and colorful balloons, table with snacks, pizza and drinks, music speaker, big window with night city view, warm festive light, warm colors, detailed but clean, no people, no text, no letters, the lower third of the image is open floor space, consistent style with 16-bit RPG character sprites
+```
